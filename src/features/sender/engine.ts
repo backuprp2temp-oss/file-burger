@@ -643,6 +643,10 @@ export class SenderEngine {
       } else {
         this.machine.dispatch("transfer-failed");
       }
+      // Stop signaling once all receiver sessions are terminal, while keeping
+      // the engine alive so the completion screen stays mounted.
+      void this.signaling?.stop();
+      this.signaling = null;
     }
     this.emit();
   }

@@ -167,11 +167,17 @@ export class ReceiverTransfer {
     channel.onmessage = (event) => this.handleMessage(event.data);
     channel.onclose = () => this.handleChannelClosed();
     channel.onerror = () => this.handleChannelClosed();
-    channel.onopen = () => {
+    const onChannelOpen = () => {
+      if (this.state === "completed") {
+        this.safeSend({ t: "complete", files: this.files.map((f) => f.id) });
+        this.closeChannel(100);
+        return;
+      }
       this.safeSend({ t: "hello", protocol: PROTOCOL_VERSION });
     };
+    channel.onopen = onChannelOpen;
     if (channel.readyState === "open") {
-      this.safeSend({ t: "hello", protocol: PROTOCOL_VERSION });
+      onChannelOpen();
     }
   }
 

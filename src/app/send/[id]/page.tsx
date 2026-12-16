@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Check, Clock, File as FileIconLucide, Link2Off } from "lucide-react";
@@ -50,18 +50,6 @@ export default function SenderTransferPage() {
     setRevoked(true);
     await engine.dispose();
   }, [engine]);
-
-  // Ensure the engine's resources are released when leaving a terminal state.
-  useEffect(() => {
-    if (
-      engine &&
-      (state?.phase === "completed" || state?.phase === "cancelled") &&
-      !revoking
-    ) {
-      void engine.dispose();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.phase]);
 
   if (revoked) {
     return (

@@ -421,6 +421,7 @@ describe("transfer protocol stress & edge cases", () => {
     );
     results[2]!.chanA.drop();
     results[2]!.chanB.drop();
+    results[2]!.senderTerminal = null;
     const [newA, newB] = createChannelPair({ latencyMs: 1 });
     results[2]!.sender.attach(newA);
     results[2]!.receiver.attach(newB);
