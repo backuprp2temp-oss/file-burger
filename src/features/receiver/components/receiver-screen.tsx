@@ -40,9 +40,9 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
     case "waiting":
       return (
         <Shell>
-          {state.metadataFiles && state.metadataFiles.length > 0 ? (
+          {state.requiresPassword || (state.metadataFiles && state.metadataFiles.length > 0) ? (
             <AcceptGate
-              files={state.metadataFiles}
+              files={state.metadataFiles ?? []}
               requiresPassword={state.requiresPassword}
               onVerify={(password) => engine.verifyPassword(password)}
               onAccept={(options) => void engine.acceptTransfer(options)}

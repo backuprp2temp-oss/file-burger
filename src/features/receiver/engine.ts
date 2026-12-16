@@ -66,7 +66,9 @@ export class ReceiverEngine {
   private metadataFiles: FileMeta[] | null = null;
   private requiresPassword = false;
   private unlocked = false;
+  private passwordProof: string | null = null;
   private salt: string | null = null;
+  private pendingIce: RTCIceCandidateInit[] = [];
   private expiresAt: number | null = null;
   private connectionQuality: ConnectionQuality = "unknown";
   private signalingKind: "ws" | "http" | null = null;
@@ -140,6 +142,7 @@ export class ReceiverEngine {
   /** Fetch transfer metadata. Call once when the page opens. */
   async open(): Promise<void> {
     if (this.stopped) return;
+    this.error = null;
     this.machine.reset("connecting");
     this.emit();
     try {
@@ -257,6 +260,7 @@ export class ReceiverEngine {
       }
       const data = (await response.json()) as { files?: FileMeta[] };
       this.metadataFiles = data.files ?? [];
+      this.passwordProof = verifier;
       this.unlocked = true;
       this.emit();
       return { ok: true };
@@ -353,6 +357,7 @@ export class ReceiverEngine {
     await this.signaling.start();
     if (this.stopped) return;
 
+    this.pendingIce = [];
     this.pc = createPeerConnection({
       iceServers: this.iceServers,
       onConnectionType: (quality) => {
@@ -371,7 +376,7 @@ export class ReceiverEngine {
     if (!this.transfer) {
       this.transfer = new ReceiverTransfer({
         directoryHandle,
-        passwordProof: null,
+        passwordProof: this.passwordProof,
         onSnapshot: (snapshot) => this.handleTransferSnapshot(snapshot),
         onFinished: (snapshot, terminal) => this.handleTransferFinished(snapshot, terminal),
         onConnectionLost: () => this.handleConnectionLost(),
@@ -408,19 +413,33 @@ export class ReceiverEngine {
     if (this.stopped) return;
     if (signal.t !== "signal") return;
     if (signal.kind === "candidate") {
-      void this.pc
-        ?.addIceCandidate(signal.data as RTCIceCandidateInit)
-        .catch(() => undefined);
+      const candidate = signal.data as RTCIceCandidateInit;
+      if (!this.pc?.remoteDescription) {
+        this.pendingIce.push(candidate);
+        return;
+      }
+      void this.pc.addIceCandidate(candidate).catch(() => undefined);
       return;
     }
     if (signal.kind === "description") {
       // The receiver initiated the offer, so incoming descriptions are
       // the sender's answers.
-      void this.pc
-        ?.setRemoteDescription(signal.data as RTCSessionDescriptionInit)
-        .catch((error) => {
+      const pc = this.pc;
+      if (!pc) return;
+      void (async () => {
+        try {
+          await pc.setRemoteDescription(signal.data as RTCSessionDescriptionInit);
+          for (const candidate of this.pendingIce.splice(0)) {
+            try {
+              await pc.addIceCandidate(candidate);
+            } catch {
+              // Stale candidate — ignore.
+            }
+          }
+        } catch (error) {
           console.error("[file-burger] failed to apply answer:", error);
-        });
+        }
+      })();
     }
   }
 
@@ -479,13 +498,19 @@ export class ReceiverEngine {
     if (snapshot.state === "awaiting-accept" && this.transfer && !this.transfer.terminal) {
       void this.transfer.accept(snapshot.files.map((file) => file.id));
     }
-    if (
-      snapshot.state === "transferring" &&
-      (this.machine.phase === "negotiating" ||
+    if (snapshot.state === "transferring") {
+      if (
+        this.machine.phase === "negotiating" ||
         this.machine.phase === "waiting" ||
-        this.machine.phase === "connecting")
-    ) {
-      this.machine.dispatch("transfer-started");
+        this.machine.phase === "connecting" ||
+        this.machine.phase === "reconnecting"
+      ) {
+        this.machine.dispatch("transfer-started");
+      } else if (this.machine.phase === "paused") {
+        this.machine.dispatch("transfer-resumed");
+      }
+    } else if (snapshot.state === "paused" && this.machine.phase === "transferring") {
+      this.machine.dispatch("transfer-paused");
     }
     this.emit();
   }

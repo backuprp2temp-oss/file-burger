@@ -61,6 +61,10 @@ export interface RoomStore {
     transport: SignalingTransportKind;
   }): Promise<RoomPeer | null>;
   getPeer(roomId: string, peerId: string): Promise<RoomPeer | null>;
+  /** Refresh a peer's activity timestamp / TTL so active peers aren't swept. */
+  touchPeer(roomId: string, peerId: string): Promise<void>;
+  /** Drain and return queued signals for an HTTP-polling peer. */
+  consumeSignals(roomId: string, peerId: string): Promise<ServerSignal[]>;
   /** The room's sender peer (receiver signals target the literal "sender"). */
   getSenderPeer(roomId: string): Promise<RoomPeer | null>;
   removePeer(roomId: string, peerId: string): Promise<void>;
@@ -131,7 +135,7 @@ export function createInMemoryRoomStore(): RoomStore {
     },
 
     async ensurePeer({ roomId, peerId, role, transport }) {
-      const room = store.getRoom(roomId);
+      const room = await store.getRoom(roomId);
       if (!room) return null;
       let roomPeers = peers.get(roomId);
       if (!roomPeers) {
@@ -158,6 +162,18 @@ export function createInMemoryRoomStore(): RoomStore {
 
     async getPeer(roomId, peerId) {
       return peers.get(roomId)?.get(peerId) ?? null;
+    },
+
+    async touchPeer(roomId, peerId) {
+      const peer = peers.get(roomId)?.get(peerId);
+      if (peer) peer.lastSeen = Date.now();
+    },
+
+    async consumeSignals(roomId, peerId) {
+      const peer = peers.get(roomId)?.get(peerId);
+      if (!peer) return [];
+      peer.lastSeen = Date.now();
+      return peer.queue.splice(0);
     },
 
     async getSenderPeer(roomId) {
@@ -314,6 +330,29 @@ export async function createRedisRoomStore(
       } catch {
         return null;
       }
+    },
+
+    async touchPeer(roomId, peerId) {
+      await redis.expire(key.peer(roomId, peerId), 300);
+    },
+
+    async consumeSignals(roomId, peerId) {
+      const queueKey = key.queue(roomId, peerId);
+      const pipeline = redis.multi();
+      pipeline.lrange(queueKey, 0, -1);
+      pipeline.del(queueKey);
+      pipeline.expire(key.peer(roomId, peerId), 300);
+      const results = await pipeline.exec();
+      const rawList = (results?.[0]?.[1] as string[] | undefined) ?? [];
+      const out: ServerSignal[] = [];
+      for (const raw of rawList) {
+        try {
+          out.push(JSON.parse(raw) as ServerSignal);
+        } catch {
+          // ignore malformed entry
+        }
+      }
+      return out;
     },
 
     async getSenderPeer(roomId) {

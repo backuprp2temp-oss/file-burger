@@ -38,7 +38,7 @@ export async function GET(request: Request, context: RouteContext) {
   if (!peer) {
     return jsonError(404, "peer_unknown", "Peer is not in this room.");
   }
-  const signals = peer.queue.splice(0);
+  const signals = await store.consumeSignals(roomId, peerId);
   return NextResponse.json({ signals }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -93,6 +93,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (!fromPeer) {
     return jsonError(403, "peer_unknown", "Peer is not in this room.");
   }
+  await store.touchPeer(roomId, peerId);
 
   const delivered = await deliverSignal(
     roomId,

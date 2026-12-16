@@ -336,7 +336,19 @@ export class SenderEngine {
     for (const [, peer] of this.peers) {
       peer.session?.cancel(reason);
     }
+    const room = this.room;
     await this.teardown();
+    if (room && typeof fetch !== "undefined") {
+      try {
+        await fetch(`/api/rooms/${encodeURIComponent(room.id)}`, {
+          method: "DELETE",
+          headers: { "x-owner-key": room.ownerKey },
+          keepalive: true,
+        });
+      } catch {
+        // Best effort — room also expires by TTL.
+      }
+    }
     if (this.machine.phase !== "completed") {
       this.machine.dispatch("transfer-cancelled");
     }
@@ -348,14 +360,17 @@ export class SenderEngine {
     const peer = this.peers.get(peerId);
     if (!peer) return;
     peer.session?.cancel("kicked");
-    try {
-      peer.pc.close();
-    } catch {
-      // ignore
-    }
     this.peers.delete(peerId);
     this.peerSnapshots.delete(peerId);
     this.emit();
+    // Give the DataChannel a moment to flush the cancel frame before closing the PC.
+    setTimeout(() => {
+      try {
+        peer.pc.close();
+      } catch {
+        // ignore
+      }
+    }, 250);
   }
 
   pauseReceiver(peerId: string): void {
@@ -470,7 +485,7 @@ export class SenderEngine {
       };
       pc.ondatachannel = (event) => this.handleDataChannel(peerId, event.channel);
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed") {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
           this.handlePeerConnectionFailed(peerId);
         }
       };

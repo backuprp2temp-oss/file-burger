@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     }
     const safeName = sanitizeFileName(name);
     const safeType =
-      typeof type === "string" && type.length <= 200 && /^[\w.+-]+$/.test(type)
+      typeof type === "string" && type.length <= 200 && /^[\w.+-]+\/[\w.+-]+$/.test(type)
         ? type
         : "application/octet-stream";
     manifestSize += safeName.length + safeType.length + 64;

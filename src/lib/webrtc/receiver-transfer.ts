@@ -93,17 +93,23 @@ export class ReceiverTransfer {
   private sinks = new Map<string, FileSink>();
   private results: Record<string, SinkResult> = {};
   private currentFileId: string | null = null;
+  private incomingFileId: string | null = null;
   private completedBytes = 0;
   private speedometer = new Speedometer();
   private lastNotify = 0;
   private startedAt = 0;
   private hashers = new Map<string, IncrementalHasher>();
 
-  private queue: Array<{ fileId: string; data: ArrayBuffer }> = [];
+  private queue: Array<
+    | { kind: "file-start"; message: Extract<ControlMessage, { t: "file-start" }> }
+    | { kind: "chunk"; fileId: string; data: ArrayBuffer }
+    | { kind: "file-end"; message: Extract<ControlMessage, { t: "file-end" }> }
+  > = [];
   private processing = false;
   private autoPaused = false;
   private accepted = false;
   private aborted = false;
+  private generation = 0;
 
   private acceptWaiter: (() => void) | null = null;
 
@@ -124,7 +130,12 @@ export class ReceiverTransfer {
       : null;
     const currentFileBytes = currentFile?.receivedBytes ?? 0;
     const totalReceived = this.completedBytes + currentFileBytes;
-    const progress = totalSize > 0 ? Math.min(1, totalReceived / totalSize) : 0;
+    const progress =
+      totalSize > 0
+        ? Math.min(1, totalReceived / totalSize)
+        : this.state === "completed"
+          ? 1
+          : 0;
     const remaining = Math.max(0, totalSize - totalReceived);
     return {
       state: this.state,
@@ -142,6 +153,14 @@ export class ReceiverTransfer {
 
   /** Attach a freshly opened DataChannel (first connect or reconnect). */
   attach(channel: DataChannelLike): void {
+    const prev = this.channel;
+    if (prev && prev !== channel) {
+      prev.onmessage = null;
+      prev.onclose = null;
+      prev.onerror = null;
+      prev.onopen = null;
+    }
+    this.generation += 1;
     this.channel = channel;
     this.state = "handshaking";
     channel.binaryType = "arraybuffer";
@@ -252,8 +271,8 @@ export class ReceiverTransfer {
     // enqueue time — chunks are processed asynchronously and the current file
     // may change before the queue drains. Queue and process sequentially so
     // slow sinks apply backpressure.
-    if (this.currentFileId) {
-      this.queue.push({ fileId: this.currentFileId, data });
+    if (this.incomingFileId) {
+      this.queue.push({ kind: "chunk", fileId: this.incomingFileId, data });
       void this.processQueue();
     }
   }
@@ -261,13 +280,13 @@ export class ReceiverTransfer {
   private handleControl(message: ControlMessage): void {
     switch (message.t) {
       case "manifest":
-        this.handleManifest(message.files);
+        void this.handleManifest(message.files);
         return;
       case "file-start":
-        this.handleFileStart(message);
+        this.enqueueFileStart(message);
         return;
       case "file-end":
-        void this.handleFileEnd(message);
+        this.enqueueFileEnd(message);
         return;
       case "pause":
         if (this.state === "transferring") this.updateState("paused");
@@ -302,8 +321,15 @@ export class ReceiverTransfer {
     }
   }
 
-  private handleManifest(files: FileMetaWithHash[]): void {
+  private async handleManifest(files: FileMetaWithHash[]): Promise<void> {
     if (this.state !== "handshaking" && this.state !== "awaiting-manifest") return;
+    const gen = this.generation;
+    if (this.accepted) {
+      // Wait for any chunks already queued from the previous channel to finish
+      // writing to sinks/hashers before computing the resume offset.
+      await this.drainQueue();
+      if (this.aborted || this.terminal || this.generation !== gen) return;
+    }
     this.manifestFiles = files;    if (this.files.length === 0) {
       this.files = files.map((file) => ({
         id: file.id,
@@ -344,12 +370,14 @@ export class ReceiverTransfer {
         this.safeSend({
           t: "accept",
           files: intent.files,
+          proof: this.options.passwordProof ?? undefined,
           resume: intent.resume,
         });
         this.updateState("handshaking");
         return;
       }
       // Everything already received.
+      this.safeSend({ t: "complete", files: this.files.map((f) => f.id) });
       this.updateState("completed");
       this.options.onFinished(this.snapshot, "completed");
       this.closeChannel(100);
@@ -359,7 +387,26 @@ export class ReceiverTransfer {
     this.updateState("awaiting-accept");
   }
 
-  private handleFileStart(message: Extract<ControlMessage, { t: "file-start" }>): void {
+  private enqueueFileStart(message: Extract<ControlMessage, { t: "file-start" }>): void {
+    if (this.aborted) return;
+    const file = this.files.find((f) => f.id === message.fileId);
+    if (!file) return;
+    // Tag incoming binary chunks synchronously as they arrive on the ordered DataChannel.
+    this.incomingFileId = file.id;
+    this.queue.push({ kind: "file-start", message });
+    void this.processQueue();
+  }
+
+  private enqueueFileEnd(message: Extract<ControlMessage, { t: "file-end" }>): void {
+    if (this.aborted) return;
+    if (this.incomingFileId === message.fileId) {
+      this.incomingFileId = null;
+    }
+    this.queue.push({ kind: "file-end", message });
+    void this.processQueue();
+  }
+
+  private processFileStart(message: Extract<ControlMessage, { t: "file-start" }>): void {
     if (this.aborted) return;
     const file = this.files.find((f) => f.id === message.fileId);
     if (!file) return;
@@ -389,8 +436,14 @@ export class ReceiverTransfer {
     try {
       while (this.queue.length > 0 && !this.aborted && !this.terminal) {
         const item = this.queue.shift()!;
-        await this.processChunk(item);
-        this.maybeAutoPause();
+        if (item.kind === "file-start") {
+          this.processFileStart(item.message);
+        } else if (item.kind === "chunk") {
+          await this.processChunk(item);
+          this.maybeAutoPause();
+        } else {
+          await this.processFileEnd(item.message);
+        }
       }
     } finally {
       this.processing = false;
@@ -412,7 +465,9 @@ export class ReceiverTransfer {
     if (this.autoPaused) {
       if (this.queue.length <= QUEUE_LOW) {
         this.autoPaused = false;
-        this.safeSend({ t: "resume" });
+        if (this.state !== "paused") {
+          this.safeSend({ t: "resume" });
+        }
       }
       return;
     }
@@ -422,17 +477,11 @@ export class ReceiverTransfer {
     }
   }
 
-  private async handleFileEnd(message: Extract<ControlMessage, { t: "file-end" }>): Promise<void> {
+  private async processFileEnd(message: Extract<ControlMessage, { t: "file-end" }>): Promise<void> {
     if (this.aborted) return;
     const fileId = message.fileId;
     const file = this.files.find((f) => f.id === fileId);
     if (!file) return;
-
-    // Wait for all queued chunks of this file to be processed.
-    while (this.queue.length > 0 && !this.aborted) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 10));
-    }
-    if (this.aborted) return;
 
     const sink = this.sinks.get(fileId);
     const hasher = this.hashers.get(fileId);
@@ -452,15 +501,19 @@ export class ReceiverTransfer {
       file.status = "failed";
       file.error = "Integrity check failed — the file may be corrupted.";
       this.aborted = true;
+      this.safeSend({ t: "error", code: "hash_mismatch", message: file.error });
       this.updateState("failed");
       this.options.onFinished(this.snapshot, "failed");
+      this.closeChannel(100);
       return;
     }
 
     file.status = "completed";
     if (result?.blob) this.results[fileId] = result;
     this.completedBytes += file.size;
-    this.currentFileId = null;
+    if (this.currentFileId === fileId) {
+      this.currentFileId = null;
+    }
     this.emit();
 
     const allDone = this.files.every((f) => f.status === "completed");
@@ -475,13 +528,21 @@ export class ReceiverTransfer {
   // ── helpers ───────────────────────────────────────────────────────────────
 
   private handleChannelClosed(): void {
+    this.incomingFileId = null;
     if (this.terminal) return;
     if (this.options.onConnectionLost) {
       // The engine decides whether to reconnect or fail.
+      this.options.onConnectionLost();
       return;
     }
     this.updateState("failed");
     this.options.onFinished(this.snapshot, "failed");
+  }
+
+  private async drainQueue(): Promise<void> {
+    while ((this.queue.length > 0 || this.processing) && !this.aborted && !this.terminal) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 5));
+    }
   }
 
   private safeSend(message: ControlMessage): void {

@@ -252,7 +252,7 @@ describe("transfer lifecycle over channels", () => {
       { id: "f1", name: "resume.bin", size: file.size, type: file.type, hash: null },
     ];
 
-    const [chanA, chanB] = createChannelPair({ latencyMs: 1 });
+    const [chanA, chanB] = createChannelPair({ latencyMs: 10 });
     const senderFinished: Array<{ snapshot: SenderSessionSnapshot; terminal: string }> = [];
     let receiverFinished: { snapshot: ReceiverTransferSnapshot; terminal: ReceiverState } | null = null;
 
@@ -261,6 +261,8 @@ describe("transfer lifecycle over channels", () => {
       files,
       getFile: (id) => fileMap.get(id),
       passwordVerifier: null,
+      highWaterMark: 32 * 1024,
+      lowWaterMark: 8 * 1024,
       onSnapshot: () => undefined,
       onFinished: (snapshot, terminal) => senderFinished.push({ snapshot, terminal }),
     });
@@ -271,6 +273,7 @@ describe("transfer lifecycle over channels", () => {
       onFinished: (snapshot, terminal) => {
         receiverFinished = { snapshot, terminal };
       },
+      onConnectionLost: () => undefined,
     });
     sender.attach(chanA);
     receiver.attach(chanB);
@@ -295,7 +298,7 @@ describe("transfer lifecycle over channels", () => {
     chanB.drop();
 
     // Both sides keep their state; reconnect with fresh channels.
-    const [newA, newB] = createChannelPair({ latencyMs: 1 });
+    const [newA, newB] = createChannelPair({ latencyMs: 5 });
     sender.attach(newA);
     receiver.attach(newB);
 
@@ -309,5 +312,5 @@ describe("transfer lifecycle over channels", () => {
     expect(new Uint8Array(await snapshot.results["f1"]!.blob!.arrayBuffer())).toEqual(
       new Uint8Array(await file.arrayBuffer()),
     );
-  });
+  }, 20_000);
 });

@@ -76,6 +76,7 @@ export class SenderSession {
   private paused = false;
   private pausedWaiters: Array<() => void> = [];
   private aborted = false;
+  private generation = 0;
 
   private acceptedFiles: string[] = [];
   private resumeOffset = 0;
@@ -135,10 +136,19 @@ export class SenderSession {
 
   /** Attach a freshly opened DataChannel (first connect or reconnect). */
   attach(channel: DataChannelLike): void {
+    const prev = this.channel;
+    if (prev && prev !== channel) {
+      prev.onmessage = null;
+      prev.onclose = null;
+      prev.onerror = null;
+      prev.onopen = null;
+    }
+    this.generation += 1;
     this.channel = channel;
     this.state = "handshaking";
     this.paused = false;
     this.aborted = false;
+    for (const waiter of this.pausedWaiters.splice(0)) waiter();
     channel.binaryType = "arraybuffer";
     channel.onmessage = (event) => this.handleMessage(event.data);
     channel.onclose = () => this.handleChannelClosed();
@@ -149,6 +159,7 @@ export class SenderSession {
   pause(): void {
     if (this.terminal || this.state !== "transferring") return;
     this.paused = true;
+    this.safeSend({ t: "pause" });
     this.updateState("paused");
   }
 
@@ -157,12 +168,14 @@ export class SenderSession {
     if (this.terminal || this.state !== "paused") return;
     this.paused = false;
     for (const waiter of this.pausedWaiters.splice(0)) waiter();
+    this.safeSend({ t: "resume" });
     this.updateState("transferring");
   }
 
   /** Sender-initiated cancel: notify the receiver and tear down. */
   cancel(reason = "sender_cancelled"): void {
     if (this.terminal) return;
+    this.generation += 1;
     this.aborted = true;
     for (const waiter of this.pausedWaiters.splice(0)) waiter();
     this.safeSend({ t: "cancel", reason });
@@ -174,6 +187,7 @@ export class SenderSession {
   /** Force-fail the session (e.g. connection lost). */
   fail(): void {
     if (this.terminal) return;
+    this.generation += 1;
     this.aborted = true;
     for (const waiter of this.pausedWaiters.splice(0)) waiter();
     this.updateState("failed");
@@ -271,7 +285,7 @@ export class SenderSession {
       message.resume.offset > 0
     ) {
       const meta = this.options.files.find((f) => f.id === message.resume!.fileId);
-      if (meta && message.resume.offset < meta.size) {
+      if (meta && message.resume.offset <= meta.size) {
         this.resumeOffset = Math.floor(message.resume.offset);
       }
     }
@@ -282,13 +296,15 @@ export class SenderSession {
   // ── transfer loop ─────────────────────────────────────────────────────────
 
   private async runTransfer(): Promise<void> {
+    const gen = this.generation;
+    const stale = () => this.aborted || this.generation !== gen;
     this.updateState("transferring");
     const fileIds = [...this.acceptedFiles];
     let first = true;
 
     try {
       for (const fileId of fileIds) {
-        if (this.aborted) return;
+        if (stale()) return;
         const file = this.options.getFile(fileId);
         const meta = this.options.files.find((f) => f.id === fileId);
         if (!file || !meta) {
@@ -321,7 +337,7 @@ export class SenderSession {
         if (startOffset > 0) {
           const prefix = file.slice(0, startOffset);
           for await (const chunk of readChunks(prefix, { chunkSize: 1024 * 1024 })) {
-            if (this.aborted) return;
+            if (stale()) return;
             hasher.update(chunk.data);
           }
         }
@@ -335,9 +351,9 @@ export class SenderSession {
             this.chunkSize = size;
           },
         })) {
-          if (this.aborted) return;
+          if (stale()) return;
           await this.waitIfPaused();
-          if (this.aborted) return;
+          if (stale()) return;
 
           const channel = this.channel;
           if (!channel || channel.readyState !== "open") {
@@ -348,9 +364,9 @@ export class SenderSession {
             channel,
             this.highWaterMark,
             this.lowWaterMark,
-            () => this.aborted || channel.readyState !== "open",
+            () => stale() || channel.readyState !== "open",
           );
-          if (this.aborted) return;
+          if (stale()) return;
 
           hasher.update(chunk.data);
           channel.send(chunk.data);
@@ -359,6 +375,7 @@ export class SenderSession {
           this.notifyProgress();
         }
 
+        if (stale()) return;
         const hash = hasher.digest();
         this.safeSend({ t: "file-end", fileId, hash });
 
@@ -373,7 +390,7 @@ export class SenderSession {
       // (arriving via handleRawMessage) before the channel is closed.
       this.notifyProgress(true);
     } catch (error) {
-      if (this.aborted) return;
+      if (stale()) return;
       const isChannelError =
         error instanceof Error &&
         (error.message === "channel_closed" || error.name === "AbortError");

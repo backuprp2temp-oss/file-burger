@@ -36,6 +36,8 @@ interface ConnectionContext {
   timestamps: number[];
 }
 
+const activeConnections = new Map<WebSocket, ConnectionContext>();
+
 function originAllowed(request: IncomingMessage): boolean {
   const origin = request.headers.origin;
   if (!origin) return true; // non-browser clients (curl, tests)
@@ -62,6 +64,7 @@ export function handleWsConnection(socket: WebSocket, request: IncomingMessage):
     alive: true,
     timestamps: [],
   };
+  activeConnections.set(socket, context);
 
   socket.on("pong", () => {
     context.alive = true;
@@ -91,10 +94,12 @@ export function handleWsConnection(socket: WebSocket, request: IncomingMessage):
   });
 
   socket.on("close", () => {
+    activeConnections.delete(socket);
     void handleLeave(context);
   });
 
   socket.on("error", () => {
+    activeConnections.delete(socket);
     void handleLeave(context);
   });
 }
@@ -151,6 +156,7 @@ async function handleMessage(
         sendError(socket, "invalid_input", "Invalid signal target.");
         return;
       }
+      await store.touchPeer(context.roomId, context.peerId);
       const delivered = await deliverSignal(
         context.roomId,
         to,
@@ -205,6 +211,27 @@ export function startMaintenance(): () => void {
   const timer = setInterval(() => {
     void (async () => {
       const store = await getRoomStore();
+      for (const [socket, ctx] of activeConnections) {
+        if (!ctx.alive) {
+          activeConnections.delete(socket);
+          try {
+            socket.terminate();
+          } catch {
+            // ignore
+          }
+          void handleLeave(ctx);
+          continue;
+        }
+        ctx.alive = false;
+        try {
+          socket.ping();
+        } catch {
+          // ignore
+        }
+        if (ctx.roomId && ctx.peerId) {
+          await store.touchPeer(ctx.roomId, ctx.peerId).catch(() => undefined);
+        }
+      }
       try {
         await store.sweep(Date.now());
       } catch {

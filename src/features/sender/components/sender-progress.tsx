@@ -155,15 +155,19 @@ function ReceiverList({
                     <Play className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 )}
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => onKick(receiver.peerId)}
-                  aria-label="Disconnect this receiver"
-                  title="Disconnect"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </Button>
+                {receiver.state !== "completed" &&
+                  receiver.state !== "cancelled" &&
+                  receiver.state !== "failed" && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => onKick(receiver.peerId)}
+                      aria-label="Disconnect this receiver"
+                      title="Disconnect"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  )}
               </div>
             </div>
             <Progress value={receiver.progress} className="mt-2.5 h-1.5" ariaLabel={`Receiver progress ${Math.round(receiver.progress * 100)}%`} />

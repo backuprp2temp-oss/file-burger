@@ -57,35 +57,41 @@ export function AcceptGate({
         <h2 className="text-base font-semibold tracking-tight">
           {connecting
             ? "Connecting…"
-            : `Someone wants to send you ${files.length} ${
-                files.length === 1 ? "file" : "files"
-              }`}
+            : requiresPassword && !verified
+              ? "Password-protected transfer"
+              : `Someone wants to send you ${files.length} ${
+                  files.length === 1 ? "file" : "files"
+                }`}
         </h2>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">
         {connecting
           ? "Establishing a direct connection with the sender."
-          : `${formatBytes(totalSize)} total · nothing is transferred until you accept.`}
+          : requiresPassword && !verified
+            ? "Enter the password from the sender to unlock the file list."
+            : `${formatBytes(totalSize)} total · nothing is transferred until you accept.`}
       </p>
 
-      <ul className="mt-4 space-y-2" aria-label="Files offered">
-        {files.map((file) => (
-          <li
-            key={file.id}
-            className="flex items-center gap-3 rounded-xl border border-border bg-muted/60 p-3"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
-              <FileIcon name={file.name} />
-            </div>
-            <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>
-              {file.name}
-            </span>
-            <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-              {formatBytes(file.size)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {files.length > 0 && (
+        <ul className="mt-4 space-y-2" aria-label="Files offered">
+          {files.map((file) => (
+            <li
+              key={file.id}
+              className="flex items-center gap-3 rounded-xl border border-border bg-muted/60 p-3"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
+                <FileIcon name={file.name} />
+              </div>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>
+                {file.name}
+              </span>
+              <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                {formatBytes(file.size)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {requiresPassword && !verified && (
         <div className="mt-5">

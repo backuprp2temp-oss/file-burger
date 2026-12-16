@@ -78,15 +78,12 @@ export function decodeControl(raw: string): ControlMessage | null {
       if (!Array.isArray(files) || files.some((id) => typeof id !== "string")) {
         return null;
       }
-      const result: ControlMessage = {
+      const result: Extract<ControlMessage, { t: "accept" }> = {
         t: "accept",
         files: files as string[],
       };
       if (typeof message.proof === "string") {
-        return { ...result, proof: message.proof } as Extract<
-          ControlMessage,
-          { t: "accept" }
-        >;
+        result.proof = message.proof;
       }
       if (
         typeof message.resume === "object" &&
@@ -94,8 +91,7 @@ export function decodeControl(raw: string): ControlMessage | null {
         typeof (message.resume as Record<string, unknown>).fileId === "string" &&
         typeof (message.resume as Record<string, unknown>).offset === "number"
       ) {
-        const resume = message.resume as { fileId: string; offset: number };
-        return { ...result, resume } as Extract<ControlMessage, { t: "accept" }>;
+        result.resume = message.resume as { fileId: string; offset: number };
       }
       return result;
     }

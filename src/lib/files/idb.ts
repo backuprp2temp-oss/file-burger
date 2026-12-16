@@ -42,9 +42,15 @@ async function withStore<T>(
   try {
     return await new Promise<T>((resolve, reject) => {
       const tx = db.transaction(CHUNKS_STORE, mode);
+      let value!: T;
       const request = fn(tx.objectStore(CHUNKS_STORE));
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        value = request.result;
+      };
       request.onerror = () => reject(request.error ?? new Error("indexeddb_error"));
+      tx.oncomplete = () => resolve(value);
+      tx.onerror = () => reject(tx.error ?? new Error("indexeddb_error"));
+      tx.onabort = () => reject(tx.error ?? new Error("indexeddb_aborted"));
     });
   } finally {
     db.close();
@@ -80,10 +86,7 @@ export async function clearFileChunks(fileId: string): Promise<void> {
       const cursorRequest = store.openCursor();
       cursorRequest.onsuccess = () => {
         const cursor = cursorRequest.result;
-        if (!cursor) {
-          resolve();
-          return;
-        }
+        if (!cursor) return;
         const record = cursor.value as ChunkRecord;
         if (record.fileId === fileId) {
           cursor.delete();
@@ -92,6 +95,9 @@ export async function clearFileChunks(fileId: string): Promise<void> {
       };
       cursorRequest.onerror = () =>
         reject(cursorRequest.error ?? new Error("indexeddb_error"));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("indexeddb_error"));
+      tx.onabort = () => reject(tx.error ?? new Error("indexeddb_aborted"));
     });
   } finally {
     db.close();

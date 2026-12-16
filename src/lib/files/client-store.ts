@@ -29,8 +29,9 @@ export function addSelectedFiles(incoming: File[]): SelectedFile[] {
   const existing = getSelectedFiles();
   const byId = new Map(existing.map((entry) => [entry.id, entry]));
   for (const file of incoming) {
-    byId.set(fileIdFor(file), {
-      id: fileIdFor(file),
+    const id = fileIdFor(file);
+    byId.set(id, {
+      id,
       file,
       name: file.name,
       size: file.size,
