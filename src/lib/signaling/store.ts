@@ -318,6 +318,7 @@ export async function createRedisRoomStore(
         queue: [],
       };
       await redis.sadd(key.peers(roomId), peerId);
+      await redis.expire(key.peers(roomId), 21600);
       await redis.set(peerKey, JSON.stringify(peer), "EX", 300);
       return peer;
     },
@@ -359,7 +360,11 @@ export async function createRedisRoomStore(
       const ids = await redis.smembers(key.peers(roomId));
       for (const peerId of ids) {
         const peer = await store.getPeer(roomId, peerId);
-        if (peer && peer.role === "sender") return peer;
+        if (!peer) {
+          await redis.srem(key.peers(roomId), peerId);
+          continue;
+        }
+        if (peer.role === "sender") return peer;
       }
       return null;
     },
@@ -377,15 +382,10 @@ export async function createRedisRoomStore(
         target = await store.getSenderPeer(roomId);
       }
       if (!target) return false;
-      const queued = await redis.rpush(
-        key.queue(roomId, target.peerId),
-        JSON.stringify(signal),
-      );
-      await redis.ltrim(
-        key.queue(roomId, target.peerId),
-        -SIGNAL_LIMITS.maxQueuedSignals,
-        -1,
-      );
+      const queueKey = key.queue(roomId, target.peerId);
+      const queued = await redis.rpush(queueKey, JSON.stringify(signal));
+      await redis.ltrim(queueKey, -SIGNAL_LIMITS.maxQueuedSignals, -1);
+      await redis.expire(queueKey, 300);
       return queued > 0;
     },
 
@@ -408,6 +408,37 @@ export async function createRedisRoomStore(
   return store;
 }
 
+/**
+ * Normalize common Redis URL paste formats (surrounding quotes, `KEY=value`,
+ * or `redis-cli --tls -u redis://...` from Upstash's Connect panel).
+ */
+export function normalizeRedisUrl(raw: string): string | null {
+  let trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const hasTlsFlag = /(?:^|\s)--tls(?:\s|$)/.test(trimmed);
+  const match = trimmed.match(/rediss?:\/\/[^\s"'`]+/);
+  if (match) {
+    trimmed = match[0];
+  } else {
+    trimmed = trimmed.replace(/^["']|["']$/g, "").trim();
+  }
+
+  if (hasTlsFlag && trimmed.startsWith("redis://")) {
+    trimmed = "rediss://" + trimmed.slice("redis://".length);
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "redis:" && parsed.protocol !== "rediss:") {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
 /** Cached per-process store that survives dev hot reloads. */
 async function getStore(): Promise<RoomStore> {
   const globalStore = globalThis as typeof globalThis & {
@@ -418,18 +449,29 @@ async function getStore(): Promise<RoomStore> {
     return globalStore.__fileBurgerRoomStore;
   }
   if (!globalStore.__fileBurgerRoomStorePromise) {
-    const url = process.env.REDIS_URL;
+    const rawUrl =
+      process.env.REDIS_URL ||
+      process.env.KV_URL ||
+      process.env.UPSTASH_REDIS_URL ||
+      "";
     globalStore.__fileBurgerRoomStorePromise = (async () => {
-      if (url && url.length > 0) {
-        try {
-          const store = await createRedisRoomStore(url);
-          globalStore.__fileBurgerRoomStore = store;
-          return store;
-        } catch (error) {
+      if (rawUrl.length > 0) {
+        const url = normalizeRedisUrl(rawUrl);
+        if (!url) {
           console.warn(
-            "[file-burger] Failed to connect to Redis, falling back to in-memory room store:",
-            error instanceof Error ? error.message : error,
+            "[file-burger] Invalid REDIS_URL (expected redis:// or rediss:// URL), falling back to in-memory room store.",
           );
+        } else {
+          try {
+            const store = await createRedisRoomStore(url);
+            globalStore.__fileBurgerRoomStore = store;
+            return store;
+          } catch (error) {
+            console.warn(
+              "[file-burger] Failed to connect to Redis, falling back to in-memory room store:",
+              error instanceof Error ? error.message : error,
+            );
+          }
         }
       }
       const store = createInMemoryRoomStore();

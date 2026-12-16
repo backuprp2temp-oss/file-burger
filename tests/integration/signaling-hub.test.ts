@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createInMemoryRoomStore,
+  normalizeRedisUrl,
   type RoomStore,
 } from "@/lib/signaling/store";
 import { validateJoin, timingSafeEqual } from "@/lib/signaling/server";
@@ -165,5 +166,24 @@ describe("verifier comparison", () => {
     expect(timingSafeEqual("abc123", "abc124")).toBe(false);
     expect(timingSafeEqual("abc", "abcd")).toBe(false);
     expect(timingSafeEqual("", "")).toBe(true);
+  });
+});
+
+describe("normalizeRedisUrl", () => {
+  it("accepts clean URLs and normalizes common Upstash paste formats", () => {
+    expect(normalizeRedisUrl("rediss://default:pw@x.upstash.io:6379")).toBe(
+      "rediss://default:pw@x.upstash.io:6379",
+    );
+    expect(normalizeRedisUrl('  "rediss://default:pw@x.upstash.io:6379"  ')).toBe(
+      "rediss://default:pw@x.upstash.io:6379",
+    );
+    expect(normalizeRedisUrl('REDIS_URL="rediss://default:pw@x.upstash.io:6379"')).toBe(
+      "rediss://default:pw@x.upstash.io:6379",
+    );
+    expect(
+      normalizeRedisUrl("redis-cli --tls -u redis://default:pw@x.upstash.io:6379"),
+    ).toBe("rediss://default:pw@x.upstash.io:6379");
+    expect(normalizeRedisUrl("https://x.upstash.io")).toBeNull();
+    expect(normalizeRedisUrl("")).toBeNull();
   });
 });
