@@ -81,8 +81,8 @@ export interface ReceiverTransferOptions {
   onConnectionLost?: () => void;
 }
 
-const QUEUE_HIGH = 32;
-const QUEUE_LOW = 4;
+const QUEUE_HIGH_BYTES = 16 * 1024 * 1024;
+const QUEUE_LOW_BYTES = 4 * 1024 * 1024;
 const PROGRESS_NOTIFY_MS = 400;
 
 export class ReceiverTransfer {
@@ -105,6 +105,7 @@ export class ReceiverTransfer {
     | { kind: "chunk"; fileId: string; data: ArrayBuffer }
     | { kind: "file-end"; message: Extract<ControlMessage, { t: "file-end" }> }
   > = [];
+  private queuedBytes = 0;
   private processing = false;
   private autoPaused = false;
   private accepted = false;
@@ -278,6 +279,7 @@ export class ReceiverTransfer {
     // may change before the queue drains. Queue and process sequentially so
     // slow sinks apply backpressure.
     if (this.incomingFileId) {
+      this.queuedBytes += data.byteLength;
       this.queue.push({ kind: "chunk", fileId: this.incomingFileId, data });
       void this.processQueue();
     }
@@ -445,6 +447,7 @@ export class ReceiverTransfer {
         if (item.kind === "file-start") {
           this.processFileStart(item.message);
         } else if (item.kind === "chunk") {
+          this.queuedBytes = Math.max(0, this.queuedBytes - item.data.byteLength);
           await this.processChunk(item);
           this.maybeAutoPause();
         } else {
@@ -469,7 +472,7 @@ export class ReceiverTransfer {
 
   private maybeAutoPause(): void {
     if (this.autoPaused) {
-      if (this.queue.length <= QUEUE_LOW) {
+      if (this.queuedBytes <= QUEUE_LOW_BYTES) {
         this.autoPaused = false;
         if (this.state !== "paused") {
           this.safeSend({ t: "resume" });
@@ -477,7 +480,7 @@ export class ReceiverTransfer {
       }
       return;
     }
-    if (this.queue.length >= QUEUE_HIGH) {
+    if (this.queuedBytes >= QUEUE_HIGH_BYTES) {
       this.autoPaused = true;
       this.safeSend({ t: "pause" });
     }
@@ -585,6 +588,8 @@ export class ReceiverTransfer {
   }
 
   private async discardSinks(): Promise<void> {
+    this.queue.length = 0;
+    this.queuedBytes = 0;
     for (const [, sink] of this.sinks) {
       try {
         await sink.abort();

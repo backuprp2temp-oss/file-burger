@@ -555,6 +555,7 @@ export class SenderEngine {
       getFile: (fileId) =>
         this.selectedFiles.find((file) => file.id === fileId)?.file,
       passwordVerifier: this.passwordVerifier,
+      getMaxChunkSize: () => peer.pc.sctp?.maxMessageSize,
       onSnapshot: (snapshot) => this.handleSessionSnapshot(snapshot),
       onFinished: (snapshot, terminal) =>
         this.handleSessionFinished(snapshot, terminal),

@@ -54,8 +54,10 @@ export function waitForChannelDrain(
       }
       if (channel.bufferedAmount < highWaterMark) finish();
     };
-    const pollTimer = setInterval(check, 25);
-    channel.bufferedAmountLowThreshold = lowWaterMark;
+    const pollTimer = setInterval(check, 10);
+    if (channel.bufferedAmountLowThreshold !== lowWaterMark) {
+      channel.bufferedAmountLowThreshold = lowWaterMark;
+    }
     channel.onbufferedamountlow = () => {
       if (channel.bufferedAmount < highWaterMark) finish();
     };

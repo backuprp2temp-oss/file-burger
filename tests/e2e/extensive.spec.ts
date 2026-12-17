@@ -148,7 +148,7 @@ test("multiple concurrent receivers (4 tabs) with one kicked mid-transfer", asyn
   context,
 }) => {
   test.setTimeout(180_000);
-  const payload = Buffer.alloc(16 * 1024 * 1024);
+  const payload = Buffer.alloc(36 * 1024 * 1024);
   for (let i = 0; i < payload.length; i += 1) payload[i] = i & 0xff;
   const expectedHash = createHash("sha256").update(payload).digest("hex");
 

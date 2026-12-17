@@ -18,7 +18,7 @@ export function createHasher(): IncrementalHasher {
   let instance = sha256.create();
   return {
     update(data) {
-      instance.update(new Uint8Array(data instanceof ArrayBuffer ? data : data.buffer ?? data));
+      instance.update(data instanceof Uint8Array ? data : new Uint8Array(data));
     },
     digest() {
       return instance.hex();

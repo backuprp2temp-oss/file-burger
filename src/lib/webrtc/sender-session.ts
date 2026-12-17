@@ -63,6 +63,8 @@ export interface SenderSessionOptions {
   /** Backpressure thresholds (default from TRANSFER config). */
   highWaterMark?: number;
   lowWaterMark?: number;
+  /** Optional dynamic peer SCTP maxMessageSize query. */
+  getMaxChunkSize?: () => number | undefined;
   onSnapshot: (snapshot: SenderSessionSnapshot) => void;
   /** Called once when the session reaches a terminal state. */
   onFinished: (snapshot: SenderSessionSnapshot, terminal: SenderSessionState) => void;
@@ -150,6 +152,7 @@ export class SenderSession {
     this.aborted = false;
     for (const waiter of this.pausedWaiters.splice(0)) waiter();
     channel.binaryType = "arraybuffer";
+    channel.bufferedAmountLowThreshold = this.lowWaterMark;
     channel.onmessage = (event) => this.handleMessage(event.data);
     channel.onclose = () => this.handleChannelClosed();
     channel.onerror = () => this.handleChannelClosed();
@@ -343,10 +346,16 @@ export class SenderSession {
         }
 
         const body = file.slice(startOffset, file.size);
+        const reportedMax = this.options.getMaxChunkSize?.();
+        const maxChunkSize =
+          typeof reportedMax === "number" && Number.isFinite(reportedMax) && reportedMax > 0
+            ? Math.max(TRANSFER.minChunkSize, Math.min(TRANSFER.maxChunkSize, Math.floor(reportedMax)))
+            : TRANSFER.maxChunkSize;
         let localOffset = 0;
 
         for await (const chunk of readChunks(body, {
-          chunkSize: this.chunkSize,
+          chunkSize: Math.min(this.chunkSize, maxChunkSize),
+          maxChunkSize,
           onChunkSizeChange: (size) => {
             this.chunkSize = size;
           },

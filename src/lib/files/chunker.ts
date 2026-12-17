@@ -16,46 +16,57 @@ export interface Chunk {
 
 export interface ReadChunkOptions {
   chunkSize?: number;
+  maxChunkSize?: number;
   onChunkSizeChange?: (chunkSize: number) => void;
 }
 
 /**
- * Async generator over a file's chunks with adaptive sizing.
+ * Async generator over a file's chunks with read-ahead blocking and adaptive sizing.
  *
- * The caller applies backpressure by only pulling the next chunk when the
- * data channel has drained (see `waitForChannelDrain` in the sender engine).
+ * Reads a bounded block (`TRANSFER.readBlockSize`) from the Blob per File-IPC
+ * call and yields `chunkSize` ArrayBuffer slices synchronously from it, keeping
+ * memory bounded while avoiding thousands of per-chunk Blob IPC round-trips.
  */
 export async function* readChunks(
   file: Blob,
   options: ReadChunkOptions = {},
 ): AsyncGenerator<Chunk> {
-  // Cap the requested size for cross-browser safety; adaptive growth never
-  // exceeds this either.
+  const maxChunkSize = Math.min(
+    options.maxChunkSize ?? TRANSFER.maxChunkSize,
+    TRANSFER.maxChunkSize,
+  );
   let chunkSize = Math.min(
     options.chunkSize ?? TRANSFER.minChunkSize,
-    TRANSFER.maxChunkSize,
+    maxChunkSize,
   );
   let chunksAtSize = 0;
 
-  let offset = 0;
-  while (offset < file.size) {
-    const slice = file.slice(offset, Math.min(offset + chunkSize, file.size));
-    const data = await slice.arrayBuffer();
-    if (data.byteLength === 0) break;
-    yield { offset, data };
-    offset += data.byteLength;
+  let blockOffset = 0;
+  while (blockOffset < file.size) {
+    const blockEnd = Math.min(blockOffset + TRANSFER.readBlockSize, file.size);
+    const block = await file.slice(blockOffset, blockEnd).arrayBuffer();
+    if (block.byteLength === 0) break;
 
-    // Adaptive sizing: if the consumer never had to pause us for this many
-    // chunks, the channel can keep up — grow the chunk size.
-    chunksAtSize += 1;
-    if (
-      chunksAtSize >= 48 &&
-      chunkSize < TRANSFER.maxChunkSize &&
-      options.onChunkSizeChange
-    ) {
-      chunkSize = Math.min(TRANSFER.maxChunkSize, chunkSize * 2);
-      chunksAtSize = 0;
-      options.onChunkSizeChange(chunkSize);
+    let pos = 0;
+    while (pos < block.byteLength) {
+      const end = Math.min(pos + chunkSize, block.byteLength);
+      const data = block.slice(pos, end);
+      yield { offset: blockOffset + pos, data };
+      pos = end;
+
+      // Adaptive sizing: grow chunk size once the channel keeps up.
+      chunksAtSize += 1;
+      if (
+        chunksAtSize >= 16 &&
+        chunkSize < maxChunkSize &&
+        options.onChunkSizeChange
+      ) {
+        chunkSize = Math.min(maxChunkSize, chunkSize * 2);
+        chunksAtSize = 0;
+        options.onChunkSizeChange(chunkSize);
+      }
     }
+
+    blockOffset += block.byteLength;
   }
 }

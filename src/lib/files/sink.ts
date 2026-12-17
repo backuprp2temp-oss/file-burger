@@ -100,27 +100,45 @@ class MemorySink implements FileSink {
   }
 }
 
+const IDB_BATCH_BYTES = 2 * 1024 * 1024;
+const FSA_BATCH_BYTES = 1 * 1024 * 1024;
+
 class IndexedDbSink implements FileSink {
   readonly kind: SinkKind = "indexeddb";
   private seq = 0;
   private closed = false;
+  private pendingParts: ArrayBuffer[] = [];
+  private pendingBytes = 0;
   readonly result: SinkResult = { blob: null };
 
   constructor(private readonly options: SinkOptions) {}
 
   async write(chunk: ArrayBuffer): Promise<void> {
     if (this.closed) return;
+    this.pendingParts.push(chunk);
+    this.pendingBytes += chunk.byteLength;
+    if (this.pendingBytes >= IDB_BATCH_BYTES) {
+      await this.flush();
+    }
+  }
+
+  private async flush(): Promise<void> {
+    if (this.pendingParts.length === 0) return;
+    const blob = new Blob(this.pendingParts, { type: "application/octet-stream" });
+    this.pendingParts = [];
+    this.pendingBytes = 0;
     await putChunk({
       key: chunkKey(this.options.fileId, this.seq),
       fileId: this.options.fileId,
       seq: this.seq,
-      blob: new Blob([chunk], { type: "application/octet-stream" }),
+      blob,
     });
     this.seq += 1;
   }
 
   async close(): Promise<void> {
     if (this.closed) return;
+    await this.flush();
     this.closed = true;
     const parts = await getAllChunks(this.options.fileId);
     this.result.blob = new Blob(parts, { type: "application/octet-stream" });
@@ -129,6 +147,8 @@ class IndexedDbSink implements FileSink {
 
   async abort(): Promise<void> {
     this.closed = true;
+    this.pendingParts = [];
+    this.pendingBytes = 0;
     await clearFileChunks(this.options.fileId);
   }
 }
@@ -139,12 +159,23 @@ class FileSystemDirectorySink implements FileSink {
   private writable: FileSystemWritableFileStream | null = null;
   private closed = false;
   private bytesWritten = 0;
+  private pendingParts: ArrayBuffer[] = [];
+  private pendingBytes = 0;
   readonly result: SinkResult = { blob: null };
 
   constructor(private readonly options: SinkOptions) {}
 
   async write(chunk: ArrayBuffer): Promise<void> {
     if (this.closed) return;
+    this.pendingParts.push(chunk);
+    this.pendingBytes += chunk.byteLength;
+    if (this.pendingBytes >= FSA_BATCH_BYTES) {
+      await this.flush();
+    }
+  }
+
+  private async flush(): Promise<void> {
+    if (this.pendingParts.length === 0) return;
     if (!this.writable) {
       this.handle = await this.options.directoryHandle!.getFileHandle(
         await safeFileName(this.options.fileName),
@@ -152,12 +183,21 @@ class FileSystemDirectorySink implements FileSink {
       );
       this.writable = await this.handle.createWritable({ keepExistingData: false });
     }
-    await this.writable.write(chunk);
-    this.bytesWritten += chunk.byteLength;
+    const combined = new Uint8Array(this.pendingBytes);
+    let offset = 0;
+    for (const part of this.pendingParts) {
+      combined.set(new Uint8Array(part), offset);
+      offset += part.byteLength;
+    }
+    this.pendingParts = [];
+    this.pendingBytes = 0;
+    await this.writable.write(combined.buffer);
+    this.bytesWritten += combined.byteLength;
   }
 
   async close(): Promise<void> {
     if (this.closed) return;
+    await this.flush();
     this.closed = true;
     if (this.writable) {
       await this.writable.close();
@@ -168,6 +208,8 @@ class FileSystemDirectorySink implements FileSink {
 
   async abort(): Promise<void> {
     this.closed = true;
+    this.pendingParts = [];
+    this.pendingBytes = 0;
     try {
       await this.writable?.abort();
       await this.writable?.close();

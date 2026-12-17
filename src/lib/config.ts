@@ -79,14 +79,16 @@ export const SIGNAL_LIMITS = {
 /** File transfer protocol constants. */
 export const TRANSFER = {
   protocolVersion: 1,
-  /** Starting chunk size (16 KiB is safe in every modern browser). */
-  minChunkSize: 16 * 1024,
-  /** Chunks adaptively grow up to this size. */
-  maxChunkSize: 64 * 1024,
+  /** Starting chunk size (64 KiB is supported by all modern WebRTC peers). */
+  minChunkSize: 64 * 1024,
+  /** Chunks adaptively grow up to this size when the peer's SCTP limit allows. */
+  maxChunkSize: 256 * 1024,
+  /** Read-ahead block size for Blob.slice().arrayBuffer() to reduce File IPC calls. */
+  readBlockSize: 2 * 1024 * 1024,
   /** Sender pauses reading once this much is buffered on the channel. */
-  highWaterMark: 4 * 1024 * 1024,
+  highWaterMark: 8 * 1024 * 1024,
   /** Resume reading once buffering drains below this. */
-  lowWaterMark: 1 * 1024 * 1024,
+  lowWaterMark: 4 * 1024 * 1024,
   /** Files up to this size accumulate in memory; larger ones go to IndexedDB. */
   memorySinkLimit: 64 * 1024 * 1024,
   /** Progress UI update interval (ms). */
