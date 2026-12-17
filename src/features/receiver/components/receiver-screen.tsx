@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { BurgerMark } from "@/components/logo";
 import { ErrorState } from "@/components/error-state";
 import { PhaseBadge } from "@/components/status-badge";
@@ -40,7 +42,8 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
     case "waiting":
       return (
         <Shell>
-          {state.requiresPassword || (state.metadataFiles && state.metadataFiles.length > 0) ? (
+          {state.requiresPassword ||
+          (state.metadataFiles && state.metadataFiles.length > 0) ? (
             <AcceptGate
               files={state.metadataFiles ?? []}
               requiresPassword={state.requiresPassword}
@@ -58,19 +61,26 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
     case "reconnecting":
       return (
         <Shell>
-          <div className="rounded-2xl border border-border bg-card p-8 text-center sm:p-10">
-            <BurgerMark className="breathe mx-auto h-12 w-14" />
-            <h2 className="mt-5 text-lg font-semibold tracking-tight">
-              {state.phase === "reconnecting"
-                ? "Reconnecting…"
-                : "Connecting to the sender…"}
-            </h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-              Establishing an encrypted browser-to-browser connection. This
-              usually takes a few seconds.
-            </p>
-            <div className="mt-5 flex justify-center">
-              <PhaseBadge phase={state.phase} />
+          <div className="rounded-md border border-border bg-card p-6 sm:p-8">
+            <div className="flex items-start gap-3.5">
+              <Loader2
+                className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-accent"
+                aria-hidden="true"
+              />
+              <div>
+                <h2 className="font-display text-lg font-bold tracking-tight">
+                  {state.phase === "reconnecting"
+                    ? "Reconnecting…"
+                    : "Connecting to the sender…"}
+                </h2>
+                <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
+                  Establishing an encrypted browser-to-browser connection. This
+                  usually takes a few seconds.
+                </p>
+                <div className="mt-4">
+                  <PhaseBadge phase={state.phase} />
+                </div>
+              </div>
             </div>
           </div>
         </Shell>
@@ -96,27 +106,43 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
     case "declined":
       return (
         <Shell>
-          <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-10">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+          <div className="rounded-md border border-border bg-card p-6 sm:p-8">
+            <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               Transfer declined
             </h1>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               You declined this transfer. Nothing was downloaded.
             </p>
+            <div className="mt-5">
+              <Link
+                href="/"
+                className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                Back to home
+              </Link>
+            </div>
           </div>
         </Shell>
       );
     case "cancelled":
       return (
         <Shell>
-          <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-10">
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+          <div className="rounded-md border border-border bg-card p-6 sm:p-8">
+            <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
               Transfer cancelled
             </h1>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               {state.error?.message ??
                 "The transfer was cancelled. Nothing further was transferred."}
             </p>
+            <div className="mt-5">
+              <Link
+                href="/"
+                className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                Back to home
+              </Link>
+            </div>
           </div>
         </Shell>
       );
@@ -130,7 +156,8 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
                 void engine.open();
               }}
               title={
-                state.error.code === "room_expired" || state.error.code === "room_revoked"
+                state.error.code === "room_expired" ||
+                state.error.code === "room_revoked"
                   ? "Transfer unavailable"
                   : "Transfer failed"
               }
@@ -145,7 +172,7 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
       {children}
     </div>
   );
@@ -153,14 +180,19 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function LoadingScreen() {
   return (
-    <div className="rounded-2xl border border-border bg-card p-8 text-center sm:p-10">
-      <BurgerMark className="breathe mx-auto h-12 w-14" />
-      <h2 className="mt-5 text-lg font-semibold tracking-tight">
-        Preparing the transfer…
-      </h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-        Loading the transfer details.
-      </p>
+    <div className="rounded-md border border-border bg-card p-6 sm:p-8">
+      <div className="flex items-center gap-3.5">
+        <BurgerMark className="h-8 w-9 shrink-0 text-foreground" />
+        <div>
+          <h2 className="font-display text-lg font-bold tracking-tight">
+            Preparing the transfer…
+          </h2>
+          <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
+            Loading the transfer manifest.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -3,8 +3,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Progress bar with a smooth fill transition and an optional shimmer while
- * actively transferring. Width is driven by `value` (0..1).
+ * Crisp progress bar driven by `value` (0..1). Solid accent fill, no shimmer.
  */
 export function Progress({
   value,
@@ -26,14 +25,14 @@ export function Progress({
       aria-valuemax={100}
       aria-valuenow={percent}
       aria-label={ariaLabel}
+      data-active={active ? "true" : "false"}
       className={cn(
-        "relative h-2.5 w-full overflow-hidden rounded-full bg-muted",
-        active && clamped < 1 && "progress-shimmer",
+        "relative h-2 w-full overflow-hidden rounded-sm bg-muted",
         className,
       )}
     >
       <div
-        className="progress-fill h-full rounded-full bg-gradient-to-r from-accent-strong to-accent"
+        className="progress-fill h-full bg-accent"
         style={{ width: `${percent}%` }}
       />
     </div>

@@ -8,15 +8,13 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import { Plus, UploadCloud } from "lucide-react";
-import { motion } from "framer-motion";
+import { FolderPlus, Plus } from "lucide-react";
 import { usePaste } from "@/hooks/use-paste";
-import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe";
 import { cn } from "@/lib/utils";
 
 export interface DropzoneProps {
   onFiles: (files: File[]) => void;
-  /** hero: large primary dropzone; compact: "add more files" variant. */
+  /** hero: primary workbench dropzone; compact: "add more files" variant. */
   variant?: "hero" | "compact";
   title?: string;
   subtitle?: string;
@@ -27,8 +25,7 @@ export interface DropzoneProps {
 
 /**
  * Drag-and-drop + click-to-browse + clipboard paste.
- * Fully keyboard accessible: the dropzone is a focusable button; Enter or
- * Space opens the file picker.
+ * Keyboard accessible: focusable button; Enter or Space opens the file picker.
  */
 export function Dropzone({
   onFiles,
@@ -42,11 +39,10 @@ export function Dropzone({
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [dragActive, setDragActive] = useState(false);
-  const reduceMotion = useReducedMotionSafe();
 
   const isHero = variant === "hero";
   const heading = title ?? (isHero ? "Drop your files here" : "Add more files");
-  const sub = subtitle ?? (isHero ? "or click to browse" : "or click to browse");
+  const sub = subtitle ?? "or click to browse";
 
   const handleFiles = useCallback(
     (files: File[]) => {
@@ -103,11 +99,17 @@ export function Dropzone({
   const icon = useMemo(
     () =>
       isHero ? (
-        <UploadCloud className="h-10 w-10 text-accent sm:h-12 sm:w-12" aria-hidden="true" />
+        <FolderPlus
+          className={cn(
+            "h-7 w-7 transition-transform duration-150",
+            dragActive ? "-translate-y-0.5 text-accent" : "text-accent",
+          )}
+          aria-hidden="true"
+        />
       ) : (
-        <Plus className="h-5 w-5 text-accent" aria-hidden="true" />
+        <Plus className="h-4 w-4 text-accent" aria-hidden="true" />
       ),
-    [isHero],
+    [isHero, dragActive],
   );
 
   return (
@@ -124,8 +126,8 @@ export function Dropzone({
       onDrop={onDrop}
       data-active={dragActive}
       className={cn(
-        "dropzone-border group flex cursor-pointer flex-col items-center justify-center rounded-2xl text-center",
-        isHero ? "min-h-56 gap-3 p-8 sm:min-h-72 sm:gap-4 sm:p-10" : "min-h-28 gap-2 p-5",
+        "dropzone-border group flex cursor-pointer select-none flex-col items-center justify-center rounded-md text-center",
+        isHero ? "min-h-60 gap-3.5 p-7 sm:min-h-72 sm:p-9" : "min-h-24 gap-1.5 p-4",
         disabled && "cursor-not-allowed opacity-60",
         className,
       )}
@@ -143,25 +145,31 @@ export function Dropzone({
           event.target.value = "";
         }}
       />
-      {reduceMotion ? (
-        icon
-      ) : (
-        <motion.div
-          animate={dragActive ? { scale: 1.12, y: -2 } : { scale: 1, y: 0 }}
-          transition={{ type: "spring", stiffness: 320, damping: 22 }}
-        >
-          {icon}
-        </motion.div>
-      )}
+
+      <div
+        className={cn(
+          "flex items-center justify-center rounded-md border border-border bg-muted",
+          isHero ? "h-12 w-12" : "h-8 w-8",
+        )}
+      >
+        {icon}
+      </div>
+
       <div>
-        <p className={cn("font-semibold tracking-tight", isHero ? "text-lg sm:text-xl" : "text-sm")}>
+        <p
+          className={cn(
+            "font-display font-semibold tracking-tight text-foreground",
+            isHero ? "text-lg sm:text-xl" : "text-sm",
+          )}
+        >
           {heading}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
       </div>
+
       {isHero && pasteEnabled && (
-        <p className="text-xs text-muted-foreground/80">
-          You can also paste files from your clipboard (Ctrl/Cmd+V)
+        <p className="mt-1 font-mono text-xs text-muted-foreground">
+          Paste from clipboard (<kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 text-foreground">Ctrl</kbd>/<kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 text-foreground">Cmd+V</kbd>)
         </p>
       )}
     </div>

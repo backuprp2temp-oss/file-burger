@@ -1,26 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { Check, Download } from "lucide-react";
 import { BurgerMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { ConnectionBadge } from "@/components/status-badge";
 import { FileIcon } from "@/components/file-icon";
 import { formatBytes, formatDuration, formatSpeed } from "@/lib/format";
 import { buildZip, downloadBlob } from "@/lib/files/zip";
-import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe";
 import type { ReceiverEngineState } from "../engine";
 
 /**
- * Completion state for the receiver: burger served + stats + downloads.
- * The ZIP is built in this browser from already-received data — it never
- * passes through the server.
+ * Completion receipt for the receiver: stats + SHA-256 verified file downloads.
+ * ZIP bundling happens locally in the browser.
  */
 export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
-  const reduceMotion = useReducedMotionSafe();
   const [zipping, setZipping] = useState(false);
 
-  const completed = state.files?.filter((file) => file.status === "completed") ?? [];
+  const completed =
+    state.files?.filter((file) => file.status === "completed") ?? [];
   const downloadable = completed
     .map((file) => {
       const result = state.results[file.id];
@@ -44,87 +42,106 @@ export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:p-10">
-        {reduceMotion ? (
-          <BurgerMark className="mx-auto h-14 w-16" />
-        ) : (
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          >
-            <BurgerMark className="mx-auto h-14 w-16" />
-          </motion.div>
-        )}
-        <h2 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-          Burger served! 🍔
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Your files were successfully transferred and verified.
-        </p>
-
-        <dl className="mx-auto mt-7 grid max-w-md grid-cols-2 gap-3 text-left sm:grid-cols-4">
-          <Stat label="Files" value={String(completed.length)} />
-          <Stat label="Total size" value={formatBytes(state.totalSize)} />
-          <Stat label="Duration" value={formatDuration(state.durationSeconds)} />
-          <Stat label="Avg speed" value={formatSpeed(state.avgSpeed)} />
-        </dl>
-
-        <div className="mt-6 flex justify-center">
+    <div className="space-y-4">
+      <section
+        aria-label="Transfer complete"
+        className="rounded-md border border-border bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs sm:px-5">
+          <span className="inline-flex items-center gap-1.5 font-medium text-success">
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            SHA-256 VERIFIED RECEIPT
+          </span>
           <ConnectionBadge quality={state.connectionQuality} />
         </div>
-      </div>
 
-      {downloadable.length > 0 && (
-        <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:justify-center">
-          <Button size="lg" onClick={() => void handleDownloadAll()} loading={zipping}>
-            {downloadable.length > 1 ? "Download All (ZIP)" : "Download"}
-          </Button>
+        <div className="p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <BurgerMark className="h-8 w-9 shrink-0 text-foreground" />
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight">
+                Burger served!
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                Your files arrived directly and passed integrity verification.
+              </p>
+            </div>
+          </div>
+
+          <dl className="mt-6 grid grid-cols-2 divide-x divide-y divide-border rounded-md border border-border bg-muted/40 sm:grid-cols-4 sm:divide-y-0">
+            <Stat label="Files" value={String(completed.length)} />
+            <Stat label="Total size" value={formatBytes(state.totalSize)} />
+            <Stat
+              label="Duration"
+              value={formatDuration(state.durationSeconds)}
+            />
+            <Stat label="Avg speed" value={formatSpeed(state.avgSpeed)} />
+          </dl>
+
+          {downloadable.length > 0 && (
+            <div className="mt-5">
+              <Button
+                size="lg"
+                onClick={() => void handleDownloadAll()}
+                loading={zipping}
+                className="w-full sm:w-auto"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {downloadable.length > 1 ? "Download All (ZIP)" : "Download"}
+              </Button>
+            </div>
+          )}
         </div>
-      )}
+      </section>
 
       {completed.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h3 className="text-sm font-semibold tracking-tight">Received files</h3>
-          <ul className="mt-3.5 space-y-2">
+        <section
+          aria-label="Received files"
+          className="rounded-md border border-border bg-card"
+        >
+          <div className="border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground sm:px-5">
+            Received files
+          </div>
+          <ul className="divide-y divide-border">
             {completed.map((file) => {
               const blob = state.results[file.id]?.blob ?? null;
               return (
                 <li
                   key={file.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/60 px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-border bg-muted">
                       <FileIcon name={file.name} />
                     </div>
-                    <span className="min-w-0 truncate text-sm" title={file.name}>
+                    <span className="min-w-0 truncate text-sm font-medium" title={file.name}>
                       {file.name}
                     </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2.5">
+                  <div className="flex shrink-0 items-center gap-3">
                     <span className="font-mono text-xs tabular-nums text-muted-foreground">
                       {formatBytes(file.size)}
                     </span>
                     {blob ? (
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         onClick={() => downloadBlob(blob, file.name)}
                         aria-label={`Download ${file.name}`}
                       >
                         Download
                       </Button>
                     ) : (
-                      <span className="text-xs text-muted-foreground">Saved to disk</span>
+                      <span className="font-mono text-xs text-success">
+                        Saved to disk
+                      </span>
                     )}
                   </div>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -132,11 +149,11 @@ export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-muted/70 p-3">
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{value}</dd>
+    <div className="p-3">
+      <dt className="font-mono text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
+        {value}
+      </dd>
     </div>
   );
 }

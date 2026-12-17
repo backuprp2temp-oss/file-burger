@@ -2,10 +2,10 @@
 
 import { QRCodeSVG } from "qrcode.react";
 
-/** QR code for the share URL, rendered as SVG (crisp at any size). */
+/** QR code for the share URL, rendered as crisp SVG inside a white quiet zone. */
 export function QrCode({
   value,
-  size = 176,
+  size = 160,
   className,
 }: {
   value: string;
@@ -14,7 +14,7 @@ export function QrCode({
 }) {
   return (
     <div
-      className={`inline-flex rounded-xl bg-white p-3 ${className ?? ""}`}
+      className={`inline-flex rounded-md border border-border bg-white p-2.5 ${className ?? ""}`}
       aria-label={`QR code for ${value}`}
       role="img"
     >
@@ -22,7 +22,7 @@ export function QrCode({
         value={value}
         size={size}
         bgColor="#ffffff"
-        fgColor="#1a1714"
+        fgColor="#141513"
         level="M"
       />
     </div>

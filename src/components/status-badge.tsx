@@ -2,8 +2,7 @@
 
 import { CheckCircle2, Loader2, Radio, ShieldAlert, Wifi, WifiOff } from "lucide-react";
 import { Badge } from "./ui/badge";
-import type { ConnectionQuality } from "@/types/transfer";
-import type { TransferPhase } from "@/types/transfer";
+import type { ConnectionQuality, TransferPhase } from "@/types/transfer";
 
 /** Connection quality badge: Direct P2P vs Relayed — never overstated. */
 export function ConnectionBadge({ quality }: { quality: ConnectionQuality }) {
@@ -17,9 +16,9 @@ export function ConnectionBadge({ quality }: { quality: ConnectionQuality }) {
       );
     case "relayed":
       return (
-        <Badge tone="warning">
+        <Badge tone="warning" title="Direct connection blocked by network; traffic passes through TURN relay">
           <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-          Relayed
+          Relayed (TURN)
         </Badge>
       );
     case "checking":
@@ -41,12 +40,17 @@ export function ConnectionBadge({ quality }: { quality: ConnectionQuality }) {
   }
 }
 
-const PHASE_LABELS: Partial<Record<TransferPhase, { label: string; tone: "neutral" | "accent" | "success" | "danger" | "warning" }>> = {
+const PHASE_LABELS: Partial<
+  Record<
+    TransferPhase,
+    { label: string; tone: "neutral" | "accent" | "success" | "danger" | "warning" }
+  >
+> = {
   idle: { label: "Ready", tone: "neutral" },
   selecting: { label: "Selecting files", tone: "neutral" },
   ready: { label: "Ready to create", tone: "neutral" },
   creating: { label: "Creating transfer…", tone: "accent" },
-  connecting: { label: "Your files are cooking…", tone: "accent" },
+  connecting: { label: "Preparing connection…", tone: "accent" },
   waiting: { label: "Waiting for receiver", tone: "neutral" },
   negotiating: { label: "Negotiating connection…", tone: "accent" },
   transferring: { label: "Serving your files…", tone: "accent" },

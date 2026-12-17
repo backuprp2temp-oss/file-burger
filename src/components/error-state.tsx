@@ -7,7 +7,7 @@ import type { TransferError } from "@/types/transfer";
 
 /**
  * Meaningful failure display: what happened, whether anything was lost,
- * and what to do next. Never a bare spinner.
+ * and what to do next.
  */
 export function ErrorState({
   error,
@@ -25,16 +25,18 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={`rounded-2xl border border-danger/30 bg-danger/5 p-6 ${className ?? ""}`}
+      className={`rounded-md border border-danger/40 bg-danger/5 p-5 sm:p-6 ${className ?? ""}`}
     >
       <div className="flex items-start gap-3">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-danger" aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="font-semibold text-danger">{title}</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-danger">{title}</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-foreground">
             {error.message}
           </p>
-          <p className="mt-2 text-xs text-muted-foreground">{lostNote(error.code)}</p>
+          <p className="mt-2 font-mono text-xs text-muted-foreground">
+            {lostNote(error.code)}
+          </p>
           <div className="mt-4 flex flex-wrap gap-2.5">
             {onRetry && (
               <Button size="sm" variant="outline" onClick={onRetry}>
@@ -65,17 +67,17 @@ function lostNote(code: TransferError["code"]): string {
     case "room_expired":
     case "room_revoked":
     case "room_cancelled":
-      return "Nothing was lost — files never left the sender's device.";
+      return "Nothing was lost — files never left the sender’s device.";
     case "peer_disconnected":
-      return "Anything already transferred arrived intact; the rest stayed with the sender.";
+      return "Already-transferred files arrived intact; the rest stayed with the sender.";
     case "integrity_failed":
-      return "Nothing was saved — the corrupted data was discarded.";
+      return "Nothing was saved — corrupted chunks were discarded.";
     case "storage_full":
-      return "Nothing was saved. Free up space or choose fewer files.";
+      return "Nothing was saved. Free up disk space or transfer fewer files.";
     case "signaling_unavailable":
       return "No data was affected — files transfer directly between browsers.";
     case "webrtc_failed":
-      return "No data was transferred. Files stay on the sender's device.";
+      return "No data was transferred. Files remain on the sender’s device.";
     default:
       return "No data was affected.";
   }

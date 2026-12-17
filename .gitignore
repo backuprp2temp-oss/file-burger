@@ -21,6 +21,10 @@ playwright-report/
 *.pem
 *.tsbuildinfo
 
+# local agent skills
+.agents/
+skills-lock.json
+
 # env
 .env
 .env.local

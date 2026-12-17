@@ -10,37 +10,37 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <header className="border-b border-border pb-6">
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
           Frequently asked questions
         </h1>
-        <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           Short, honest answers. No fine print.
         </p>
       </header>
 
-      <section aria-label="Questions" className="mt-8 space-y-3">
-        {FAQ_ITEMS.map((item) => (
-          <details
-            key={item.question}
-            className="group rounded-2xl border border-border bg-card px-5 py-4 [&_summary::-webkit-details-marker]:hidden"
-          >
-            <summary className="cursor-pointer text-sm font-semibold tracking-tight marker:content-none">
-              <span className="flex items-center justify-between gap-4">
-                {item.question}
+      <section aria-label="Questions" className="mt-6">
+        <div className="divide-y divide-border rounded-md border border-border bg-card">
+          {FAQ_ITEMS.map((item) => (
+            <details
+              key={item.question}
+              className="group px-4 py-4 sm:px-5 [&_summary::-webkit-details-marker]:hidden"
+            >
+              <summary className="flex cursor-pointer items-center justify-between gap-4 text-sm font-semibold tracking-tight text-foreground marker:content-none">
+                <span>{item.question}</span>
                 <span
                   aria-hidden="true"
-                  className="text-muted-foreground transition-transform group-open:rotate-45"
+                  className="font-mono text-base leading-none text-muted-foreground transition-transform duration-150 group-open:rotate-45"
                 >
                   +
                 </span>
-              </span>
-            </summary>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {item.answer}
-            </p>
-          </details>
-        ))}
+              </summary>
+              <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
+                {item.answer}
+              </p>
+            </details>
+          ))}
+        </div>
       </section>
     </div>
   );

@@ -3,45 +3,70 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #faf9f7;
-  --foreground: #1a1714;
+  --background: #f4f5f2;
+  --background: oklch(0.968 0.004 110);
+  --foreground: #141513;
+  --foreground: oklch(0.19 0.006 120);
   --card: #ffffff;
-  --card-foreground: #1a1714;
-  --muted: #f1efec;
-  --muted-foreground: #6d6358;
-  --border: #e7e2da;
+  --card: oklch(1 0 0);
+  --card-foreground: #141513;
+  --card-foreground: oklch(0.19 0.006 120);
+  --muted: #eaece6;
+  --muted: oklch(0.935 0.006 110);
+  --muted-foreground: #565a52;
+  --muted-foreground: oklch(0.45 0.008 120);
+  --border: #d4d7cd;
+  --border: oklch(0.865 0.008 110);
   --input: #ffffff;
-  --accent: #e95d0c;
-  --accent-strong: #c2410c;
-  --accent-soft: rgba(233, 93, 12, 0.08);
-  --accent-foreground: #fff7ed;
-  --success: #0a7d55;
-  --danger: #d92d20;
-  --warning: #b45309;
-  --ring: rgba(233, 93, 12, 0.4);
-  --glass: rgba(255, 255, 255, 0.7);
-  --glow: rgba(233, 93, 12, 0.09);
+  --input: oklch(1 0 0);
+  --accent: #c84308;
+  --accent: oklch(0.545 0.19 35);
+  --accent-strong: #a93605;
+  --accent-strong: oklch(0.48 0.185 34);
+  --accent-soft: rgba(200, 67, 8, 0.08);
+  --accent-foreground: #ffffff;
+  --accent-foreground: oklch(0.99 0 0);
+  --success: #0e7a53;
+  --success: oklch(0.51 0.125 162);
+  --danger: #c92a2a;
+  --danger: oklch(0.54 0.195 25);
+  --warning: #a35700;
+  --warning: oklch(0.53 0.135 65);
+  --ring: rgba(200, 67, 8, 0.35);
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
-  --background: #0c0a09;
-  --foreground: #f4efe8;
-  --card: #161210;
-  --card-foreground: #f4efe8;
-  --muted: #1e1915;
-  --muted-foreground: #a39b8f;
-  --border: #2b241e;
-  --input: #17130f;
-  --accent: #fb923c;
-  --accent-strong: #f97316;
-  --accent-soft: rgba(251, 146, 60, 0.09);
-  --accent-foreground: #1c0e02;
-  --success: #34d399;
-  --danger: #f87171;
-  --warning: #fbbf24;
-  --ring: rgba(251, 146, 60, 0.45);
-  --glass: rgba(22, 18, 16, 0.72);
-  --glow: rgba(251, 146, 60, 0.07);
+  --background: #121311;
+  --background: oklch(0.175 0.006 120);
+  --foreground: #edefe8;
+  --foreground: oklch(0.945 0.006 110);
+  --card: #191b18;
+  --card: oklch(0.215 0.007 120);
+  --card-foreground: #edefe8;
+  --card-foreground: oklch(0.945 0.006 110);
+  --muted: #222520;
+  --muted: oklch(0.26 0.008 120);
+  --muted-foreground: #9ba095;
+  --muted-foreground: oklch(0.69 0.009 120);
+  --border: #30342d;
+  --border: oklch(0.32 0.008 120);
+  --input: #141613;
+  --input: oklch(0.19 0.006 120);
+  --accent: #f47b3e;
+  --accent: oklch(0.71 0.165 40);
+  --accent-strong: #fa925c;
+  --accent-strong: oklch(0.76 0.155 42);
+  --accent-soft: rgba(244, 123, 62, 0.11);
+  --accent-foreground: #16120f;
+  --accent-foreground: oklch(0.16 0.01 40);
+  --success: #3dd698;
+  --success: oklch(0.78 0.135 160);
+  --danger: #f26d6d;
+  --danger: oklch(0.70 0.16 22);
+  --warning: #f5b749;
+  --warning: oklch(0.81 0.14 78);
+  --ring: rgba(244, 123, 62, 0.42);
 }
 
 @theme inline {
@@ -60,11 +85,12 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
-  --color-glass: var(--glass);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
-    "Liberation Mono", monospace;
+  --font-display: var(--font-display-face), "Bricolage Grotesque", ui-sans-serif,
+    system-ui, sans-serif;
+  --font-sans: var(--font-sans-face), "IBM Plex Sans", ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono-face), "IBM Plex Mono", ui-monospace, "SF Mono",
+    SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -74,6 +100,13 @@
 
   html {
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
   }
 
   body {
@@ -82,6 +115,24 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    scroll-margin-top: 5rem;
+  }
+
+  button,
+  a,
+  input,
+  summary,
+  [role="button"],
+  [role="switch"] {
+    touch-action: manipulation;
   }
 
   ::selection {
@@ -101,7 +152,7 @@
   }
   ::-webkit-scrollbar-thumb {
     background: var(--border);
-    border-radius: 8px;
+    border-radius: 6px;
     border: 2px solid var(--background);
   }
   ::-webkit-scrollbar-track {
@@ -122,85 +173,34 @@
   }
 }
 
-/* Subtle ambient glows used on hero/section backgrounds. */
-.ambient-glow {
-  background:
-    radial-gradient(42rem 24rem at 18% -8%, var(--glow), transparent 60%),
-    radial-gradient(38rem 22rem at 88% 4%, var(--glow), transparent 55%);
+/* Tactile dashed ticket perforation rule. */
+.ticket-rule {
+  border-top: 1px dashed var(--border);
 }
 
-.glass-panel {
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-/* Dashed drop-zone border with animated active state. */
+/* Dashed drop-zone border with crisp active state. */
 .dropzone-border {
-  border: 2px dashed var(--border);
+  border: 1.5px dashed var(--border);
+  background-color: var(--card);
   transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 150ms var(--ease-ui),
+    background-color 150ms var(--ease-ui);
+}
+.dropzone-border:hover {
+  border-color: var(--muted-foreground);
 }
 .dropzone-border[data-active="true"] {
+  border-style: solid;
   border-color: var(--accent);
   background-color: var(--accent-soft);
-  box-shadow: 0 0 0 6px var(--accent-soft);
 }
 
-/* Progress bar shimmer. */
-@keyframes fb-shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(220%);
-  }
-}
-.progress-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.28),
-    transparent
-  );
-  animation: fb-shimmer 2.2s ease-in-out infinite;
-}
-
-/* Soft pulse for "cooking" states. */
-@keyframes fb-breathe {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.82;
-    transform: scale(0.985);
-  }
-}
-.breathe {
-  animation: fb-breathe 2.6s ease-in-out infinite;
-}
-
-/* Progress bar fill transition. */
+/* Progress bar fill transition (compositor-safe transform/width). */
 .progress-fill {
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 320ms var(--ease-ui);
 }
 @media (prefers-reduced-motion: reduce) {
   .progress-fill {
     transition: none;
-  }
-  .progress-shimmer::after {
-    animation: none;
-    display: none;
-  }
-  .breathe {
-    animation: none;
   }
 }

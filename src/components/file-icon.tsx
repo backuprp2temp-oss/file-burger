@@ -63,17 +63,17 @@ export function FileIcon({
   className,
 }: {
   name: string;
-  /** Optional object URL for an image thumbnail. */
   previewUrl?: string | null;
   className?: string;
 }) {
   if (previewUrl) {
-    // Local object URLs, not remote images.
     return (
       <img
         src={previewUrl}
         alt=""
-        className={cn("h-full w-full rounded-lg object-cover", className)}
+        width={40}
+        height={40}
+        className={cn("h-full w-full rounded-sm object-cover", className)}
         loading="lazy"
       />
     );
@@ -81,14 +81,13 @@ export function FileIcon({
   const extension = fileExtension(name);
   const Icon = ICON_MAP[extension] ?? File;
   return (
-    <Icon className={cn("h-5 w-5 text-accent", className)} aria-hidden="true" />
+    <Icon className={cn("h-4 w-4 text-muted-foreground", className)} aria-hidden="true" />
   );
 }
 
 /**
  * Manage an object URL for an image file (revoked on unmount and on file
- * change). State updates are deferred to a microtask so the effect doesn't
- * trigger cascading renders.
+ * change). State updates are deferred to a microtask.
  */
 export function useImagePreview(file: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null);

@@ -5,7 +5,7 @@ export const alt = "File Burger — Send Files Directly";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** Open Graph image generated from the File Burger brand. */
+/** Open Graph image generated from the flat File Burger design system. */
 export default function OpengraphImage() {
   return new ImageResponse(
     (
@@ -15,37 +15,66 @@ export default function OpengraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          alignItems: "flex-start",
-          justifyContent: "center",
-          padding: "96px",
-          background: "linear-gradient(135deg, #0c0a09 0%, #1c1310 100%)",
-          color: "#f4efe8",
+          justifyContent: "space-between",
+          padding: "76px 88px",
+          background: "#121311",
+          color: "#edefe8",
           fontFamily: "sans-serif",
+          border: "1px solid #30342d",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <svg width="88" height="78" viewBox="0 0 36 32" fill="none">
-            <defs>
-              <linearGradient id="fb" x1="4" y1="4" x2="32" y2="28" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#fbb25c" />
-                <stop offset="1" stopColor="#e95d0c" />
-              </linearGradient>
-            </defs>
-            <path d="M6 13.2C6 7.6 11.4 4 18 4s12 3.6 12 9.2v1.4a.8.8 0 0 1-.8.8H6.8a.8.8 0 0 1-.8-.8v-1.4Z" fill="url(#fb)" />
-            <rect x="5" y="17.4" width="26" height="2.4" rx="1.2" fill="url(#fb)" opacity="0.72" />
-            <rect x="6.5" y="21.8" width="23" height="2.8" rx="1.4" fill="url(#fb)" />
-            <path d="M6 26.4h24v.4c0 .66-.54 1.2-1.2 1.2H7.2A1.2 1.2 0 0 1 6 26.8v-.4Z" fill="url(#fb)" />
-          </svg>
-          <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: -1 }}>
-            File<span style={{ color: "#fb923c" }}>Burger</span>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+            <svg width="64" height="56" viewBox="0 0 36 32" fill="none">
+              <path
+                d="M5 13C5 7.4 10.6 4 18 4s13 3.4 13 9v1.5a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5V13Z"
+                fill="#f47b3e"
+              />
+              <rect x="4" y="17.2" width="28" height="2" rx="1" fill="#edefe8" opacity="0.4" />
+              <rect x="5.5" y="21.2" width="25" height="3" rx="1" fill="#edefe8" />
+              <path d="M5 26.2h26v.8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-.8Z" fill="#f47b3e" />
+            </svg>
+            <div style={{ fontSize: 42, fontWeight: 700, letterSpacing: -1 }}>
+              File Burger
+            </div>
+          </div>
+          <div
+            style={{
+              fontSize: 22,
+              fontFamily: "monospace",
+              color: "#9ba095",
+              border: "1px solid #30342d",
+              padding: "8px 16px",
+              borderRadius: 6,
+            }}
+          >
+            WEBRTC / DTLS
           </div>
         </div>
-        <div style={{ marginTop: 40, fontSize: 72, fontWeight: 700, letterSpacing: -2, lineHeight: 1.1 }}>
-          Send files. Skip the upload.
+
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ fontSize: 68, fontWeight: 700, letterSpacing: -2, lineHeight: 1.08 }}>
+            Send files directly between browsers.
+          </div>
+          <div style={{ marginTop: 24, fontSize: 30, color: "#9ba095", maxWidth: 880, lineHeight: 1.4 }}>
+            No upload queue, no account, nothing stored. Encrypted peer-to-peer transfer with SHA-256 verification.
+          </div>
         </div>
-        <div style={{ marginTop: 28, fontSize: 34, color: "#a39b8f", maxWidth: 900, lineHeight: 1.4 }}>
-          Private peer-to-peer file sharing directly between browsers.
-          No account. No upload queue. Just send.
+
+        <div
+          style={{
+            display: "flex",
+            gap: 36,
+            paddingTop: 24,
+            borderTop: "1px dashed #30342d",
+            fontSize: 22,
+            fontFamily: "monospace",
+            color: "#f47b3e",
+          }}
+        >
+          <span>DIRECT P2P STREAMING</span>
+          <span>PBKDF2 VERIFIER</span>
+          <span>ZERO FILE STORAGE</span>
         </div>
       </div>
     ),

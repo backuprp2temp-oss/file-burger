@@ -2,18 +2,20 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { KeyRound, Rocket } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { Dropzone } from "@/components/dropzone";
 import { FileQueue } from "@/components/file-queue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/error-state";
 import { useSenderCreation, clearQueue } from "@/features/sender/use-sender";
-import { addSelectedFiles, removeSelectedFile, getSelectedFiles, type SelectedFile } from "@/lib/files/client-store";
-
+import {
+  addSelectedFiles,
+  removeSelectedFile,
+  getSelectedFiles,
+  type SelectedFile,
+} from "@/lib/files/client-store";
 import { formatBytes } from "@/lib/format";
-import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe";
 
 export default function SendPage() {
   const router = useRouter();
@@ -21,7 +23,6 @@ export default function SendPage() {
   const [passwordEnabled, setPasswordEnabled] = useState(false);
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
-  const reduceMotion = useReducedMotionSafe();
 
   const { state, createTransfer } = useSenderCreation();
 
@@ -31,7 +32,6 @@ export default function SendPage() {
   );
 
   const handleFiles = useCallback((incoming: File[]) => {
-    // addSelectedFiles syncs the module store (read by createTransfer).
     setFiles(addSelectedFiles(incoming));
   }, []);
 
@@ -42,7 +42,8 @@ export default function SendPage() {
   const handleCreate = useCallback(async () => {
     if (files.length === 0 || creating) return;
     setCreating(true);
-    const activePassword = passwordEnabled && password.length > 0 ? password : null;
+    const activePassword =
+      passwordEnabled && password.length > 0 ? password : null;
     const result = await createTransfer(activePassword);
     if (result) {
       clearQueue();
@@ -52,49 +53,59 @@ export default function SendPage() {
     }
   }, [files.length, creating, passwordEnabled, password, createTransfer, router]);
 
-  // Engine error from creation (network, validation, password).
   const creationError = state.phase === "failed" ? state.error : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+      <header className="mb-6">
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
           Send files
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Files stay on your device until someone accepts the transfer.
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+          Files stay on your device until a recipient accepts the transfer.
         </p>
       </header>
 
       {creationError && (
         <div className="mb-6">
-          <ErrorState error={creationError} title="Couldn't create the transfer" />
+          <ErrorState error={creationError} title="Couldn’t create the transfer" />
         </div>
       )}
 
-      <section aria-label="File selection">
-        <FileQueue files={files} onRemove={handleRemove} />
-        <div className="mt-3">
-          <Dropzone onFiles={handleFiles} variant="compact" />
+      <div className="rounded-md border border-border bg-card">
+        {/* Ticket stub header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs text-muted-foreground sm:px-5">
+          <span className="font-medium text-foreground">TRANSFER MANIFEST</span>
+          <span aria-live="polite" className="tabular-nums">
+            {files.length === 0
+              ? "No files selected"
+              : `${files.length} ${files.length === 1 ? "file" : "files"} · ${formatBytes(totalSize)}`}
+          </span>
         </div>
-        {files.length > 0 && (
-          <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
-            {files.length} {files.length === 1 ? "file" : "files"} ·{" "}
-            {formatBytes(totalSize)} total
-          </p>
-        )}
-      </section>
 
-      <section aria-label="Transfer options" className="mt-8">
-        <div className="rounded-2xl border border-border bg-card p-5">
+        {/* File selection & queue */}
+        <section aria-label="File selection" className="space-y-3 p-4 sm:p-5">
+          <FileQueue files={files} onRemove={handleRemove} />
+          <Dropzone
+            onFiles={handleFiles}
+            variant={files.length > 0 ? "compact" : "hero"}
+          />
+        </section>
+
+        {/* Password protection */}
+        <section
+          aria-label="Transfer options"
+          className="ticket-rule p-4 sm:p-5"
+        >
           <div className="flex items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <KeyRound className="h-4 w-4 text-accent" aria-hidden="true" />
                 <p className="text-sm font-semibold">Require password</p>
               </div>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                {"The recipient must enter this password before the transfer is accepted. It protects access to the transfer session \u2014 not the recipient\u2019s device after download. The password is never sent to the server, only a derived verifier."}
+                The recipient must enter this password before accepting. Only a
+                locally derived PBKDF2 verifier reaches the signaling server.
               </p>
             </div>
             <button
@@ -103,17 +114,20 @@ export default function SendPage() {
               aria-checked={passwordEnabled}
               aria-label="Require password"
               onClick={() => setPasswordEnabled((value) => !value)}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                passwordEnabled ? "bg-accent" : "bg-border"
+              className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${
+                passwordEnabled
+                  ? "border-accent bg-accent"
+                  : "border-border bg-muted"
               }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                className={`absolute top-0.5 h-4 w-4 rounded-full bg-card transition-[left] duration-150 ${
                   passwordEnabled ? "left-[22px]" : "left-0.5"
                 }`}
               />
             </button>
           </div>
+
           {passwordEnabled && (
             <div className="mt-4">
               <label
@@ -124,47 +138,35 @@ export default function SendPage() {
               </label>
               <Input
                 id="transfer-password"
+                name="transferPassword"
                 type="text"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="e.g. extra-fries-42"
+                placeholder="extra-fries-42…"
                 autoComplete="off"
+                spellCheck={false}
                 maxLength={128}
+                className="font-mono"
               />
             </div>
           )}
-        </div>
-      </section>
+        </section>
 
-      <div className="mt-8 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          The transfer link expires automatically. Keep this tab open until the
-          transfer finishes.
-        </p>
-        {reduceMotion ? (
+        {/* Action footer */}
+        <div className="ticket-rule flex flex-col-reverse items-stretch gap-3 bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Link expires automatically. Keep this tab open until transfer finishes.
+          </p>
           <Button
             size="lg"
             onClick={handleCreate}
             loading={creating}
             disabled={files.length === 0}
+            className="shrink-0"
           >
-            <Rocket className="h-4 w-4" aria-hidden="true" />
             Create transfer
           </Button>
-        ) : (
-          <motion.div whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.985 }}>
-            <Button
-              size="lg"
-              onClick={handleCreate}
-              loading={creating}
-              disabled={files.length === 0}
-              className="w-full sm:w-auto"
-            >
-              <Rocket className="h-4 w-4" aria-hidden="true" />
-              Create transfer
-            </Button>
-          </motion.div>
-        )}
+        </div>
       </div>
     </div>
   );

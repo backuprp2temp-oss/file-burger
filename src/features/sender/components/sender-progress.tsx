@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Gauge, Pause, Play, X } from "lucide-react";
+import { Pause, Play, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { ConnectionBadge, PhaseBadge } from "@/components/status-badge";
@@ -9,8 +9,8 @@ import type { SenderEngineState } from "../engine";
 import type { ReceiverSummary } from "@/types/transfer";
 
 /**
- * Premium transfer dashboard for the sender: current file, overall progress,
- * speed, ETA, connection state, per-receiver progress.
+ * Unified sender telemetry & peer ledger: current file, progress bar,
+ * tabular telemetry strip, and per-receiver controls.
  */
 export function SenderProgress({
   state,
@@ -25,66 +25,81 @@ export function SenderProgress({
 }) {
   const currentFile = state.files.find((file) => file.id === state.currentFileId);
   const active = state.phase === "transferring";
+  const ratio = state.totalSize > 0 ? state.totalBytes / state.totalSize : 0;
+  const percent = Math.round(ratio * 100);
 
   return (
-    <div className="space-y-5" aria-live="polite">
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <div
+      className="divide-y divide-border rounded-md border border-border bg-card"
+      aria-live="polite"
+    >
+      {/* Status & progress */}
+      <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-semibold tracking-tight">
-              Serving your files…
+              Transfer status
             </h2>
             <PhaseBadge phase={state.phase} />
           </div>
           <ConnectionBadge quality={state.connectionQuality} />
         </div>
 
-        {currentFile && (
-          <div className="mt-5">
+        {currentFile ? (
+          <div className="mt-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-medium" title={currentFile.name}>
                 {currentFile.name}
                 {fileExtension(currentFile.name) && (
-                  <span className="ml-2 text-xs font-normal uppercase text-muted-foreground">
+                  <span className="ml-2 font-mono text-xs uppercase text-muted-foreground">
                     {fileExtension(currentFile.name)}
                   </span>
                 )}
               </p>
-              <p className="font-mono text-sm tabular-nums text-muted-foreground">
-                {Math.round(state.totalSize > 0 ? (state.totalBytes / state.totalSize) * 100 : 0)}%
-              </p>
+              <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                {percent}%
+              </span>
             </div>
             <Progress
-              value={state.totalSize > 0 ? state.totalBytes / state.totalSize : 0}
+              value={ratio}
               active={active}
               className="mt-2"
-              ariaLabel={`Overall transfer progress: ${Math.round(
-                state.totalSize > 0 ? (state.totalBytes / state.totalSize) * 100 : 0,
-              )}%`}
+              ariaLabel={`Overall transfer progress: ${percent}%`}
             />
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
-              <span className="font-mono tabular-nums">
-                {formatBytes(state.totalBytes)} / {formatBytes(state.totalSize)}
-              </span>
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatSpeed(state.speed)}
-              </span>
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                ETA {Number.isFinite(state.etaSeconds) ? formatDuration(state.etaSeconds) : "—"}
-              </span>
-            </div>
-          </div>
-        )}
 
-        {!currentFile && state.phase !== "completed" && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            Waiting for a receiver to accept the transfer. Keep this tab open.
-          </p>
+            <dl className="mt-4 grid grid-cols-3 divide-x divide-border rounded-md border border-border bg-muted/40">
+              <div className="px-3 py-2">
+                <dt className="font-mono text-xs text-muted-foreground">Transferred</dt>
+                <dd className="mt-0.5 truncate font-mono text-xs font-medium tabular-nums text-foreground sm:text-sm">
+                  {formatBytes(state.totalBytes)} / {formatBytes(state.totalSize)}
+                </dd>
+              </div>
+              <div className="px-3 py-2">
+                <dt className="font-mono text-xs text-muted-foreground">Speed</dt>
+                <dd className="mt-0.5 font-mono text-xs font-medium tabular-nums text-foreground sm:text-sm">
+                  {formatSpeed(state.speed)}
+                </dd>
+              </div>
+              <div className="px-3 py-2">
+                <dt className="font-mono text-xs text-muted-foreground">ETA</dt>
+                <dd className="mt-0.5 font-mono text-xs font-medium tabular-nums text-foreground sm:text-sm">
+                  {Number.isFinite(state.etaSeconds)
+                    ? formatDuration(state.etaSeconds)
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : (
+          state.phase !== "completed" && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Waiting for a receiver to open the link and accept. Keep this tab open.
+            </p>
+          )
         )}
       </div>
 
+      {/* Connected receivers */}
       <ReceiverList
         receivers={state.receivers}
         onPause={onPauseReceiver}
@@ -112,16 +127,13 @@ function ReceiverList({
   ).length;
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <h3 className="text-sm font-semibold tracking-tight" aria-live="polite">
+    <div className="p-4 sm:p-5">
+      <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground" aria-live="polite">
         {connectedCount} {connectedCount === 1 ? "receiver" : "receivers"} connected
       </h3>
-      <ul className="mt-3.5 space-y-3">
+      <ul className="mt-3 divide-y divide-border rounded-md border border-border">
         {receivers.map((receiver) => (
-          <li
-            key={receiver.peerId}
-            className="rounded-xl border border-border bg-muted/60 p-3.5"
-          >
+          <li key={receiver.peerId} className="px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <StatusDot state={receiver.state} />
@@ -170,7 +182,11 @@ function ReceiverList({
                   )}
               </div>
             </div>
-            <Progress value={receiver.progress} className="mt-2.5 h-1.5" ariaLabel={`Receiver progress ${Math.round(receiver.progress * 100)}%`} />
+            <Progress
+              value={receiver.progress}
+              className="mt-2 h-1.5"
+              ariaLabel={`Receiver progress ${Math.round(receiver.progress * 100)}%`}
+            />
           </li>
         ))}
       </ul>
@@ -192,9 +208,7 @@ function StatusDot({ state }: { state: ReceiverSummary["state"] }) {
   return (
     <span
       aria-hidden="true"
-      className={`h-2 w-2 shrink-0 rounded-full ${className} ${
-        state === "transferring" ? "breathe" : ""
-      }`}
+      className={`h-2 w-2 shrink-0 rounded-full ${className}`}
     />
   );
 }

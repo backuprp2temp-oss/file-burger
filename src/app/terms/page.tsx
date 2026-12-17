@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -8,16 +9,16 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <header className="border-b border-border pb-6">
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
           Terms of service
         </h1>
-        <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           Plain-language terms for using File Burger.
         </p>
       </header>
 
-      <div className="mt-8 space-y-8 text-sm leading-relaxed text-muted-foreground">
+      <div className="mt-8 max-w-[65ch] space-y-8 text-sm leading-relaxed text-muted-foreground">
         <section>
           <h2 className="text-base font-semibold text-foreground">The service</h2>
           <p className="mt-2">
@@ -33,9 +34,10 @@ export default function TermsPage() {
             Your responsibility
           </h2>
           <p className="mt-2">
-            {
-              "You are responsible for the files you send and for complying with the laws that apply to you. Don\u2019t use File Burger to send unlawful content, malware, or material you don\u2019t have the right to share. Don\u2019t attempt to abuse, overload, or attack the service."
-            }
+            You are responsible for the files you send and for complying with
+            the laws that apply to you. Don’t use File Burger to send unlawful
+            content, malware, or material you don’t have the right to share.
+            Don’t attempt to abuse, overload, or attack the service.
           </p>
         </section>
 
@@ -56,9 +58,12 @@ export default function TermsPage() {
           <h2 className="text-base font-semibold text-foreground">Privacy</h2>
           <p className="mt-2">
             File contents never pass through the application server. See the{" "}
-            <a href="/privacy" className="text-accent underline-offset-2 hover:underline">
+            <Link
+              href="/privacy"
+              className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+            >
               privacy policy
-            </a>{" "}
+            </Link>{" "}
             for details.
           </p>
         </section>

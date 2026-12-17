@@ -9,21 +9,22 @@ type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-accent text-accent-foreground shadow-sm hover:bg-accent-strong active:translate-y-px",
+    "bg-accent text-accent-foreground hover:bg-accent-strong active:translate-y-px",
   secondary:
-    "bg-muted text-foreground hover:bg-border/70 active:translate-y-px",
-  ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
+    "bg-muted text-foreground hover:bg-border/80 active:translate-y-px",
+  ghost:
+    "text-muted-foreground hover:bg-muted hover:text-foreground",
   danger:
-    "bg-danger text-white shadow-sm hover:opacity-90 active:translate-y-px",
+    "bg-danger text-white hover:opacity-90 active:translate-y-px",
   outline:
-    "border border-border bg-transparent text-foreground hover:bg-muted",
+    "border border-border bg-card text-foreground hover:bg-muted active:translate-y-px",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 gap-1.5 rounded-lg px-3 text-xs font-medium",
-  md: "h-10 gap-2 rounded-xl px-4 text-sm font-medium",
-  lg: "h-12 gap-2 rounded-xl px-6 text-base font-semibold",
-  icon: "h-9 w-9 rounded-lg",
+  sm: "h-9 gap-1.5 rounded-md px-3 text-sm font-medium",
+  md: "h-10 gap-2 rounded-md px-4 text-sm font-medium",
+  lg: "h-11 gap-2 rounded-md px-5 text-sm font-semibold sm:text-base",
+  icon: "h-9 w-9 rounded-md",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -41,8 +42,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          "inline-flex select-none items-center justify-center whitespace-nowrap transition-all",
-          "disabled:pointer-events-none disabled:opacity-55",
+          "inline-flex select-none items-center justify-center whitespace-nowrap",
+          "transition-[background-color,border-color,color,transform] duration-150",
+          "disabled:pointer-events-none disabled:opacity-50",
           variants[variant],
           sizes[size],
           className,

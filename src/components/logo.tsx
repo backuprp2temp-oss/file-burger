@@ -1,13 +1,8 @@
-import { useId } from "react";
-
 /**
- * File Burger logo: a stylized burger built from simple geometric layers —
- * bun, lettuce, patty, base — with a restrained grill gradient.
- * Generated branding, no external artwork.
+ * File Burger logo: flat two-tone geometric layers — bun, lettuce, patty, base —
+ * in crisp ink + signal vermilion. No gradients.
  */
 export function BurgerMark({ className }: { className?: string }) {
-  const id = useId();
-  const gradientId = `fb-grill-${id.replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
       viewBox="0 0 36 32"
@@ -16,41 +11,38 @@ export function BurgerMark({ className }: { className?: string }) {
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id={gradientId} x1="4" y1="4" x2="32" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fbb25c" />
-          <stop offset="1" stopColor="#e95d0c" />
-        </linearGradient>
-      </defs>
       {/* top bun */}
       <path
-        d="M6 13.2C6 7.6 11.4 4 18 4s12 3.6 12 9.2v1.4a.8.8 0 0 1-.8.8H6.8a.8.8 0 0 1-.8-.8v-1.4Z"
-        fill={`url(#${gradientId})`}
+        d="M5 13C5 7.4 10.6 4 18 4s13 3.4 13 9v1.5a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5V13Z"
+        fill="var(--accent)"
       />
-      {/* sesame dots */}
-      <circle cx="13" cy="9.2" r="0.9" fill="rgba(255,255,255,0.55)" />
-      <circle cx="19" cy="7.8" r="0.9" fill="rgba(255,255,255,0.55)" />
-      <circle cx="24" cy="10" r="0.9" fill="rgba(255,255,255,0.55)" />
-      {/* lettuce */}
-      <rect x="5" y="17.4" width="26" height="2.4" rx="1.2" fill={`url(#${gradientId})`} opacity="0.72" />
+      {/* sesame slots */}
+      <rect x="11.5" y="8" width="2.4" height="1.2" rx="0.6" fill="var(--accent-foreground)" opacity="0.8" />
+      <rect x="17" y="6.8" width="2.4" height="1.2" rx="0.6" fill="var(--accent-foreground)" opacity="0.8" />
+      <rect x="22.2" y="8.6" width="2.4" height="1.2" rx="0.6" fill="var(--accent-foreground)" opacity="0.8" />
+      {/* crisp divider layer */}
+      <rect x="4" y="17.2" width="28" height="2" rx="1" fill="currentColor" opacity="0.35" />
       {/* patty */}
-      <rect x="6.5" y="21.8" width="23" height="2.8" rx="1.4" fill={`url(#${gradientId})`} />
+      <rect x="5.5" y="21.2" width="25" height="3" rx="1" fill="currentColor" />
       {/* bottom bun */}
       <path
-        d="M6 26.4h24v.4c0 .66-.54 1.2-1.2 1.2H7.2A1.2 1.2 0 0 1 6 26.8v-.4Z"
-        fill={`url(#${gradientId})`}
+        d="M5 26.2h26v.8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-.8Z"
+        fill="var(--accent)"
       />
     </svg>
   );
 }
 
-/** Full wordmark: mark + "File Burger". */
+/** Full wordmark: flat geometric mark + "File Burger". */
 export function BurgerLogo({ className }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className ?? ""}`}>
-      <BurgerMark className="h-7 w-8 shrink-0" />
-      <span className="text-[17px] font-semibold tracking-tight">
-        File<span className="text-accent">Burger</span>
+    <span
+      translate="no"
+      className={`inline-flex items-center gap-2.5 ${className ?? ""}`}
+    >
+      <BurgerMark className="h-6 w-7 shrink-0 text-foreground" />
+      <span className="font-display text-[17px] font-bold tracking-tight text-foreground">
+        File Burger
       </span>
     </span>
   );
