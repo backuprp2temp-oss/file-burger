@@ -7,11 +7,11 @@ export default function NotFound() {
       <div className="w-full rounded-md border border-border bg-card p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <BurgerMark className="h-8 w-9 text-muted-foreground" />
-          <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+          <span className="font-mono text-xs text-muted-foreground">
             404 · Not found
           </span>
         </div>
-        <h1 className="mt-4 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
           Page not found
         </h1>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">

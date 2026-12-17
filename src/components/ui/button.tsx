@@ -9,15 +9,15 @@ type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-accent text-accent-foreground hover:bg-accent-strong active:translate-y-px",
+    "bg-accent text-accent-foreground hover:bg-accent-strong active:translate-y-px disabled:bg-muted disabled:text-muted-foreground",
   secondary:
-    "bg-muted text-foreground hover:bg-border/80 active:translate-y-px",
+    "bg-muted text-foreground hover:bg-border/80 active:translate-y-px disabled:opacity-50",
   ghost:
-    "text-muted-foreground hover:bg-muted hover:text-foreground",
+    "text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50",
   danger:
-    "bg-danger text-white hover:opacity-90 active:translate-y-px",
+    "bg-danger text-white hover:opacity-90 active:translate-y-px disabled:opacity-50",
   outline:
-    "border border-border bg-card text-foreground hover:bg-muted active:translate-y-px",
+    "border border-border bg-card text-foreground hover:bg-muted active:translate-y-px disabled:opacity-50",
 };
 
 const sizes: Record<Size, string> = {
@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           "inline-flex select-none items-center justify-center whitespace-nowrap",
           "transition-[background-color,border-color,color,transform] duration-150",
-          "disabled:pointer-events-none disabled:opacity-50",
+          "disabled:pointer-events-none",
           variants[variant],
           sizes[size],
           className,

@@ -5,7 +5,7 @@
 export function BurgerMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 36 32"
+      viewBox="4 4 28 24"
       fill="none"
       className={className}
       aria-hidden="true"

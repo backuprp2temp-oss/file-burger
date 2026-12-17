@@ -63,8 +63,8 @@ test("full transfer flow: sender to receiver", async ({ page, context }) => {
   // 5. Accept the transfer.
   await receiverPage.getByRole("button", { name: /accept transfer/i }).click();
 
-  // 6. The premium transfer dashboard appears on both sides mid-transfer.
-  await expect(receiverPage.getByText(/serving your files/i).first()).toBeVisible({
+  // 6. Role-accurate transfer dashboards appear on both sides mid-transfer.
+  await expect(receiverPage.getByText(/receiving/i).first()).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.getByText(/serving your files/i).first()).toBeVisible({

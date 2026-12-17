@@ -114,4 +114,5 @@
 
 ## Changelog
 
+- 2026-12-18: Second pass with impeccable, unslop, and taste-skill — replaced uppercase stub eyebrows and `01/02` section numbers, added role-accurate receiver phase badge (`Receiving…`), added live ticket expiry countdown and queue clear action, refined dark disabled button contrast, added hero live P2P route schematic, and resolved `measure align` 3.5–4px grid offsets.
 - 2026-12-18: Initial Tactile Swiss Utility / Order Ticket design system and full UI/UX overhaul.

@@ -26,7 +26,7 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <div className="flex items-center gap-2.5">
             <BurgerMark className="h-5 w-6 text-foreground" />
-            <span translate="no" className="font-display text-base font-bold tracking-tight">
+            <span translate="no" className="font-display text-base font-semibold tracking-tight">
               File Burger
             </span>
           </div>
@@ -38,7 +38,7 @@ export function SiteFooter() {
 
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title}>
-            <h2 className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-xs font-semibold text-foreground">
               {group.title}
             </h2>
             <ul className="mt-3 space-y-2">
@@ -58,9 +58,9 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-border py-4">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono text-xs text-muted-foreground sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:px-6">
           <span>© {new Date().getFullYear()} File Burger</span>
-          <span>WebRTC DataChannels · Ephemeral signaling · No analytics</span>
+          <span>WebRTC DataChannels, ephemeral signaling, no analytics</span>
         </div>
       </div>
     </footer>

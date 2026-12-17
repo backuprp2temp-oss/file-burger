@@ -57,17 +57,17 @@ export function AcceptGate({
       className="rounded-md border border-border bg-card"
     >
       {/* Ticket stub header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs sm:px-5">
-        <span className="font-medium text-foreground">INCOMING TRANSFER</span>
-        <span className="tabular-nums text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 text-xs sm:px-5">
+        <span className="font-medium text-foreground">Incoming transfer</span>
+        <span className="font-mono tabular-nums text-muted-foreground">
           {files.length > 0
             ? `${files.length} ${files.length === 1 ? "file" : "files"} · ${formatBytes(totalSize)}`
-            : "DTLS ENCRYPTED"}
+            : "DTLS encrypted"}
         </span>
       </div>
 
       <div className="p-4 sm:p-6">
-        <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+        <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
           {connecting
             ? "Connecting…"
             : requiresPassword && !verified

@@ -101,8 +101,8 @@ export function Dropzone({
       isHero ? (
         <FolderPlus
           className={cn(
-            "h-7 w-7 transition-transform duration-150",
-            dragActive ? "-translate-y-0.5 text-accent" : "text-accent",
+            "h-6 w-6 text-accent transition-transform duration-150",
+            dragActive && "-translate-y-0.5",
           )}
           aria-hidden="true"
         />
@@ -127,7 +127,7 @@ export function Dropzone({
       data-active={dragActive}
       className={cn(
         "dropzone-border group flex cursor-pointer select-none flex-col items-center justify-center rounded-md text-center",
-        isHero ? "min-h-60 gap-3.5 p-7 sm:min-h-72 sm:p-9" : "min-h-24 gap-1.5 p-4",
+        isHero ? "min-h-56 gap-3 p-6 sm:min-h-64 sm:p-8" : "min-h-24 gap-1.5 p-4",
         disabled && "cursor-not-allowed opacity-60",
         className,
       )}
@@ -149,7 +149,7 @@ export function Dropzone({
       <div
         className={cn(
           "flex items-center justify-center rounded-md border border-border bg-muted",
-          isHero ? "h-12 w-12" : "h-8 w-8",
+          isHero ? "h-11 w-11" : "h-8 w-8",
         )}
       >
         {icon}
@@ -168,8 +168,15 @@ export function Dropzone({
       </div>
 
       {isHero && pasteEnabled && (
-        <p className="mt-1 font-mono text-xs text-muted-foreground">
-          Paste from clipboard (<kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 text-foreground">Ctrl</kbd>/<kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 text-foreground">Cmd+V</kbd>)
+        <p className="hidden text-xs text-muted-foreground sm:block">
+          Or paste from clipboard with{" "}
+          <kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+            Ctrl
+          </kbd>{" "}
+          /{" "}
+          <kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+            Cmd+V
+          </kbd>
         </p>
       )}
     </div>

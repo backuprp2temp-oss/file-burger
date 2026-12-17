@@ -47,10 +47,10 @@ export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
         aria-label="Transfer complete"
         className="rounded-md border border-border bg-card"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 text-xs sm:px-5">
           <span className="inline-flex items-center gap-1.5 font-medium text-success">
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
-            SHA-256 VERIFIED RECEIPT
+            SHA-256 verified receipt
           </span>
           <ConnectionBadge quality={state.connectionQuality} />
         </div>
@@ -59,8 +59,8 @@ export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
           <div className="flex items-center gap-3">
             <BurgerMark className="h-8 w-9 shrink-0 text-foreground" />
             <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight">
-                Burger served!
+              <h1 className="font-display text-2xl font-semibold tracking-tight">
+                Burger served
               </h1>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Your files arrived directly and passed integrity verification.
@@ -99,7 +99,7 @@ export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
           aria-label="Received files"
           className="rounded-md border border-border bg-card"
         >
-          <div className="border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground sm:px-5">
+          <div className="border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-medium text-muted-foreground sm:px-5">
             Received files
           </div>
           <ul className="divide-y divide-border">
@@ -150,7 +150,7 @@ export function ReceiverCompletion({ state }: { state: ReceiverEngineState }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="p-3">
-      <dt className="font-mono text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
         {value}
       </dd>

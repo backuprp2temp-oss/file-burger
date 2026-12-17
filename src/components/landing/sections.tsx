@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeftRight, Check, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { Dropzone } from "@/components/dropzone";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,6 @@ export function Hero({
       return;
     }
 
-    // Accept pasted /receive/<id> URLs in addition to raw transfer codes.
     const urlMatch = trimmed.match(/\/receive\/([a-zA-Z0-9-_.]+)/i);
     const candidate = urlMatch ? urlMatch[1]! : trimmed;
     const normalized = normalizeTransferId(candidate);
@@ -43,14 +42,14 @@ export function Hero({
 
   return (
     <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:items-start lg:gap-12 lg:py-16">
-        {/* Left column: concise statement + receive-by-code entry */}
-        <div className="flex flex-col justify-between">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-stretch lg:gap-12 lg:py-16">
+        {/* Left column: headline + core guarantees + receive-by-code */}
+        <div className="flex flex-col justify-between gap-8">
           <div>
-            <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-[-0.02em] sm:text-5xl">
+            <h1 className="font-display text-4xl font-semibold leading-[1.06] tracking-[-0.02em] sm:text-5xl">
               Send files directly between browsers.
             </h1>
-            <p className="mt-4 max-w-[56ch] text-base leading-relaxed text-muted-foreground">
+            <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-muted-foreground">
               Drop any file to open a peer-to-peer WebRTC link. Bytes flow
               straight from your tab to the recipient’s browser—encrypted with
               DTLS, never uploaded to a server.
@@ -74,12 +73,12 @@ export function Hero({
 
           <form
             onSubmit={handleJoin}
-            className="mt-8 rounded-md border border-border bg-card p-4"
+            className="rounded-md border border-border bg-card p-4"
             noValidate
           >
             <label
               htmlFor="receive-code-input"
-              className="block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              className="block text-sm font-medium text-foreground"
             >
               Receive by code or link
             </label>
@@ -102,7 +101,6 @@ export function Hero({
               />
               <Button type="submit" variant="secondary" className="shrink-0">
                 Open
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
             {codeError && (
@@ -117,23 +115,40 @@ export function Hero({
           </form>
         </div>
 
-        {/* Right column: framed transfer ticket dropzone */}
-        <div className="rounded-md border border-border bg-card">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">NEW TRANSFER</span>
-            <span>DTLS · P2P</span>
+        {/* Right column: framed workbench + live P2P route schematic */}
+        <div className="flex flex-col justify-between rounded-md border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
+            <span className="font-medium text-foreground">New transfer</span>
+            <span className="font-mono">DTLS encrypted</span>
           </div>
-          <div className="p-4 sm:p-5">
-            <Dropzone onFiles={onFiles} />
+
+          <div className="flex flex-1 flex-col justify-center p-4 sm:p-5">
+            <Dropzone onFiles={onFiles} className="flex-1" />
           </div>
-          <div className="ticket-rule flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:px-5">
-            <span>Keep your tab open until transfer completes</span>
-            <Link
-              href="/send"
-              className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-accent"
-            >
-              Open queue & options
-            </Link>
+
+          {/* Product-specific live path schematic */}
+          <div className="border-t border-border bg-muted/30 px-4 py-3 sm:px-5">
+            <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
+              <span className="text-foreground">Your tab</span>
+              <span
+                aria-hidden="true"
+                className="flex flex-1 items-center gap-1.5 px-2 text-accent"
+              >
+                <span className="h-px flex-1 bg-border" />
+                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
+                <span className="h-px flex-1 bg-border" />
+              </span>
+              <span className="text-foreground">Peer tab</span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>Keep this tab open until transfer completes</span>
+              <Link
+                href="/send"
+                className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-accent"
+              >
+                Open queue and options
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -142,15 +157,15 @@ export function Hero({
 }
 
 /**
- * Control Plane vs. Data Plane architectural split: replaces generic feature cards
- * with an honest diagram of what touches the server vs. what stays peer-to-peer.
+ * Control Plane vs. Data Plane architectural split: contrasts what touches
+ * the signaling server vs. what travels peer-to-peer.
  */
 export function ArchitectureSplit() {
   return (
     <section className="border-b border-border">
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="max-w-2xl">
-          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             Private by architecture, not by promise
           </h2>
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
@@ -162,15 +177,15 @@ export function ArchitectureSplit() {
         <div className="mt-8 grid divide-y divide-border overflow-hidden rounded-md border border-border bg-card lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           <div className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                01 · Control plane (Signaling)
+              <span className="text-xs font-medium text-muted-foreground">
+                Control plane — Signaling
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                 <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                 Metadata only
               </span>
             </div>
-            <h3 className="mt-3 text-base font-semibold">
+            <h3 className="mt-2.5 text-base font-semibold">
               Ephemeral WebSocket & HTTP handshake
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -187,15 +202,15 @@ export function ArchitectureSplit() {
 
           <div className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-xs font-medium uppercase tracking-wider text-accent">
-                02 · Data plane (Peer-to-peer)
+              <span className="text-xs font-medium text-accent">
+                Data plane — Peer-to-peer
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-success">
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 DTLS encrypted
               </span>
             </div>
-            <h3 className="mt-3 text-base font-semibold">
+            <h3 className="mt-2.5 text-base font-semibold">
               Direct WebRTC DataChannel stream
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -226,20 +241,24 @@ function LedgerRow({ label, value }: { label: string; value: string }) {
 
 const CAPABILITIES = [
   {
-    name: "Multiple files & duplicates",
-    detail: "Queue mixed file types or duplicate names in a single room. Receivers can download individually or bundle as a client-side ZIP.",
+    name: "Multiple files and duplicates",
+    detail:
+      "Queue mixed file types or duplicate names in a single room. Receivers can download individually or bundle as a client-side ZIP.",
   },
   {
     name: "Direct-to-disk streaming",
-    detail: "On Chromium browsers, recipients can stream large files straight to a chosen folder without hitting tab memory limits.",
+    detail:
+      "On Chromium browsers, recipients can stream large files straight to a chosen folder without hitting tab memory limits.",
   },
   {
     name: "Explicit path reporting",
-    detail: "The transfer screen tells you honestly whether traffic is Direct P2P or Relayed via TURN when strict NAT blocks direct packets.",
+    detail:
+      "The transfer screen tells you honestly whether traffic is Direct P2P or Relayed via TURN when strict NAT blocks direct packets.",
   },
   {
     name: "Cross-device handoff",
-    detail: "Every transfer room exposes a copyable URL, a 12-character Crockford code, an inline QR code, and native mobile Web Share.",
+    detail:
+      "Every transfer room exposes a copyable URL, a 12-character Crockford code, an inline QR code, and native mobile Web Share.",
   },
 ];
 
@@ -249,12 +268,12 @@ export function SpecLedger({ faqItems }: { faqItems: FaqItem[] }) {
       <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2">
         <div>
           <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
-            <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+            <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
               Built for real transfers
             </h2>
             <Link
               href="/about"
-              className="font-mono text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
+              className="text-xs font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
             >
               Architecture
             </Link>
@@ -275,12 +294,12 @@ export function SpecLedger({ faqItems }: { faqItems: FaqItem[] }) {
 
         <div>
           <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
-            <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+            <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
               Common questions
             </h2>
             <Link
               href="/faq"
-              className="font-mono text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
+              className="text-xs font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground"
             >
               Full FAQ
             </Link>
@@ -306,7 +325,7 @@ export function SpecLedger({ faqItems }: { faqItems: FaqItem[] }) {
               </details>
             ))}
           </div>
-          <p className="mt-4 inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <p className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />
             Open-source, self-hostable, zero tracking scripts.
           </p>

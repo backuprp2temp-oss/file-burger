@@ -19,8 +19,8 @@ export function SenderCompletion({ state }: { state: SenderEngineState }) {
       aria-label="Transfer complete"
       className="rounded-md border border-border bg-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs sm:px-5">
-        <span className="font-medium text-success">TRANSFER RECEIPT</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 text-xs sm:px-5">
+        <span className="font-medium text-success">Transfer receipt</span>
         <ConnectionBadge quality={state.connectionQuality} />
       </div>
 
@@ -28,8 +28,8 @@ export function SenderCompletion({ state }: { state: SenderEngineState }) {
         <div className="flex items-center gap-3">
           <BurgerMark className="h-8 w-9 shrink-0 text-foreground" />
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">
-              Burger served!
+            <h1 className="font-display text-2xl font-semibold tracking-tight">
+              Burger served
             </h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {completedReceivers > 0
@@ -59,7 +59,7 @@ export function SenderCompletion({ state }: { state: SenderEngineState }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="p-3">
-      <dt className="font-mono text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
         {value}
       </dd>

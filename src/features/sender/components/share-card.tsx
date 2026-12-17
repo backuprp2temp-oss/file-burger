@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Link2, QrCode as QrCodeIcon, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -9,9 +9,21 @@ import { useCopy } from "@/hooks/use-copy";
 import { useWebShare } from "@/hooks/use-web-share";
 import { formatTransferId } from "@/lib/ids";
 
+function formatRemaining(expiresAt: number, now: number): string {
+  const diffMs = Math.max(0, expiresAt - now);
+  if (diffMs === 0) return "Expired";
+  const totalMinutes = Math.ceil(diffMs / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0) {
+    return `${hours}h ${minutes}m remaining`;
+  }
+  return `${minutes}m remaining`;
+}
+
 /**
  * Transfer Ticket Stub: share URL, 12-char Crockford code, inline desktop QR,
- * copy/share/modal QR actions, and expiry timestamp.
+ * copy/share/modal QR actions, and live relative expiry countdown.
  */
 export function ShareCard({
   shareUrl,
@@ -25,6 +37,20 @@ export function ShareCard({
   const { copied, copy } = useCopy();
   const { support, share } = useWebShare();
   const [qrOpen, setQrOpen] = useState(false);
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setNow(Date.now());
+    });
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [expiresAt]);
 
   const formattedCode = formatTransferId(roomId);
 
@@ -42,23 +68,19 @@ export function ShareCard({
       className="rounded-md border border-border bg-card"
     >
       {/* Ticket stub header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 font-mono text-xs sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 text-xs sm:px-5">
         <div className="flex items-center gap-2.5">
-          <span className="font-medium text-foreground">TRANSFER TICKET</span>
+          <span className="font-medium text-foreground">Transfer ticket</span>
           <span
             translate="no"
-            className="rounded-sm border border-accent/30 bg-accent-soft px-2 py-0.5 font-semibold tracking-wider text-accent tabular-nums"
+            className="rounded-sm border border-accent/30 bg-accent-soft px-2 py-0.5 font-mono font-semibold tracking-wider text-accent tabular-nums"
           >
             {formattedCode}
           </span>
         </div>
-        {expiresAt && (
-          <span className="tabular-nums text-muted-foreground">
-            Expires{" "}
-            {new Intl.DateTimeFormat(undefined, {
-              hour: "2-digit",
-              minute: "2-digit",
-            }).format(new Date(expiresAt))}
+        {expiresAt && now !== null && (
+          <span className="font-mono tabular-nums text-muted-foreground">
+            {formatRemaining(expiresAt, now)}
           </span>
         )}
       </div>
@@ -66,7 +88,7 @@ export function ShareCard({
       {/* Main stub body with inline QR on desktop */}
       <div className="grid gap-5 p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
         <div className="min-w-0">
-          <h1 className="font-display text-lg font-bold tracking-tight sm:text-xl">
+          <h1 className="font-display text-lg font-semibold tracking-tight sm:text-xl">
             Your files are ready
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -128,7 +150,7 @@ export function ShareCard({
         {/* Inline scannable QR on >= sm */}
         <div className="hidden flex-col items-center gap-1.5 sm:flex">
           <QrCode value={shareUrl} size={116} />
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Scan to receive
           </span>
         </div>

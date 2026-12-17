@@ -68,7 +68,7 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
                 aria-hidden="true"
               />
               <div>
-                <h2 className="font-display text-lg font-bold tracking-tight">
+                <h2 className="font-display text-lg font-semibold tracking-tight">
                   {state.phase === "reconnecting"
                     ? "Reconnecting…"
                     : "Connecting to the sender…"}
@@ -107,7 +107,7 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
       return (
         <Shell>
           <div className="rounded-md border border-border bg-card p-6 sm:p-8">
-            <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+            <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
               Transfer declined
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -128,7 +128,7 @@ export function ReceiverScreen({ roomId }: { roomId: string }) {
       return (
         <Shell>
           <div className="rounded-md border border-border bg-card p-6 sm:p-8">
-            <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+            <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
               Transfer cancelled
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -184,7 +184,7 @@ function LoadingScreen() {
       <div className="flex items-center gap-3.5">
         <BurgerMark className="h-8 w-9 shrink-0 text-foreground" />
         <div>
-          <h2 className="font-display text-lg font-bold tracking-tight">
+          <h2 className="font-display text-lg font-semibold tracking-tight">
             Preparing the transfer…
           </h2>
           <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">

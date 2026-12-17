@@ -14,6 +14,8 @@ const links = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const onSendRoute = pathname === "/send";
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
@@ -50,7 +52,13 @@ export function SiteHeader() {
           <ThemeToggle />
           <Link
             href="/send"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-accent px-3.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-strong active:translate-y-px sm:h-10 sm:px-4"
+            aria-current={onSendRoute ? "page" : undefined}
+            className={cn(
+              "inline-flex h-9 items-center justify-center rounded-md px-3.5 text-sm font-medium transition-colors sm:h-10 sm:px-4",
+              onSendRoute
+                ? "border border-border bg-muted text-foreground"
+                : "bg-accent text-accent-foreground hover:bg-accent-strong active:translate-y-px",
+            )}
           >
             Send files
           </Link>

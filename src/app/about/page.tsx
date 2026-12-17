@@ -33,7 +33,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <header className="border-b border-border pb-6">
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">
           How File Burger works
         </h1>
         <p className="mt-2.5 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
@@ -66,7 +66,7 @@ export default function AboutPage() {
       </section>
 
       <section aria-label="Under the hood" className="mt-10">
-        <h2 className="font-display text-xl font-bold tracking-tight">
+        <h2 className="font-display text-xl font-semibold tracking-tight">
           Under the hood
         </h2>
         <div className="mt-4 max-w-[65ch] space-y-4 text-sm leading-relaxed text-muted-foreground">

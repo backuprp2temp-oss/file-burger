@@ -12,6 +12,7 @@ const eslintConfig = [
       "playwright-report/**",
       "test-results/**",
       "src/app/fonts/**",
+      ".agents/**",
     ],
   },
   ...coreWebVitals,

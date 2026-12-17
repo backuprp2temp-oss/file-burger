@@ -16,7 +16,10 @@ export function ConnectionBadge({ quality }: { quality: ConnectionQuality }) {
       );
     case "relayed":
       return (
-        <Badge tone="warning" title="Direct connection blocked by network; traffic passes through TURN relay">
+        <Badge
+          tone="warning"
+          title="Direct connection blocked by network; traffic passes through TURN relay"
+        >
           <Radio className="h-3.5 w-3.5" aria-hidden="true" />
           Relayed (TURN)
         </Badge>
@@ -56,17 +59,27 @@ const PHASE_LABELS: Partial<
   transferring: { label: "Serving your files…", tone: "accent" },
   paused: { label: "Paused", tone: "warning" },
   reconnecting: { label: "Reconnecting…", tone: "warning" },
-  completed: { label: "Burger served!", tone: "success" },
+  completed: { label: "Burger served", tone: "success" },
   declined: { label: "Declined", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "neutral" },
   failed: { label: "Failed", tone: "danger" },
   expired: { label: "Expired", tone: "danger" },
 };
 
-/** Transfer phase badge with screen-reader-friendly labeling. */
-export function PhaseBadge({ phase }: { phase: TransferPhase }) {
+/** Transfer phase badge with role-accurate copy and screen-reader labeling. */
+export function PhaseBadge({
+  phase,
+  role = "sender",
+}: {
+  phase: TransferPhase;
+  role?: "sender" | "receiver";
+}) {
   const config = PHASE_LABELS[phase];
   if (!config) return null;
+
+  const label =
+    role === "receiver" && phase === "transferring" ? "Receiving…" : config.label;
+
   return (
     <Badge tone={config.tone}>
       {config.tone === "success" && (
@@ -75,7 +88,7 @@ export function PhaseBadge({ phase }: { phase: TransferPhase }) {
       {config.tone === "danger" && (
         <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
       )}
-      {config.label}
+      {label}
     </Badge>
   );
 }
